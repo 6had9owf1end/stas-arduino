@@ -486,33 +486,91 @@
       };
     }
 
-    // 6. CIRCUIT (TINKERCAD SVG)
+    // 6. CIRCUIT (GUIDED STEP-BY-STEP TINKERCAD SVG — NO OVERLOAD!)
     else if (st.type === "circuit") {
       const ld = st.lessonData;
+      let curStep = 1; // Начинаем с Шага 1, чтобы не пугать кучей проводов сразу!
       mount.innerHTML = `
-        <ul class="parts-list">${ld.parts.map(p => `<li>🧰 ${p}</li>`).join("")}</ul>
-        <div class="step-pills" id="td-steps"></div>
-        <div class="schematic-wrap" id="td-svg-mount"></div>
-        <div class="hint-bar" id="td-hint">Наводи мышкой на любой провод или деталь — покажу точную дырочку!</div>
-        <div class="table-wrap">
-          <table><thead><tr><th>Откуда</th><th>Куда</th><th>Провод</th><th>Заметка</th></tr></thead>
-          <tbody>${ld.pinTable.map(r => `<tr><td><strong>${r.from}</strong></td><td>${r.to}</td><td>${r.wire}</td><td>${r.note}</td></tr>`).join("")}</tbody></table>
+        <div class="guide-banner" id="td-guide-banner"></div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <div class="step-pills" id="td-steps" style="margin:0;"></div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-outline" id="td-prev-step" style="padding:6px 11px;font-size:0.84rem;">←</button>
+            <button class="btn btn-primary" id="td-next-step" style="padding:6px 12px;font-size:0.84rem;">Шаг 2 →</button>
+          </div>
         </div>
+        <div class="schematic-wrap" id="td-svg-mount"></div>
+        <div class="hint-bar" id="td-hint">Наведи на подсвеченный провод или деталь — покажу точную дырочку!</div>
+        <details class="ide-hint" style="margin-top:12px;">
+          <summary>📋 Показать список деталей и полную таблицу распиновки</summary>
+          <ul class="parts-list" style="margin-top:10px;">${ld.parts.map(p => `<li>🧰 ${p}</li>`).join("")}</ul>
+          <div class="table-wrap">
+            <table><thead><tr><th>Откуда</th><th>Куда</th><th>Провод</th><th>Заметка</th></tr></thead>
+            <tbody>${ld.pinTable.map(r => `<tr><td><strong>${r.from}</strong></td><td>${r.to}</td><td>${r.wire}</td><td>${r.note}</td></tr>`).join("")}</tbody></table>
+          </div>
+        </details>
       `;
       const hintEl = mount.querySelector("#td-hint");
+      const bannerEl = mount.querySelector("#td-guide-banner");
+      const prevBtn = mount.querySelector("#td-prev-step");
+      const nextStepBtn = mount.querySelector("#td-next-step");
       const ctrl = window.renderTinkercadSchematic(mount.querySelector("#td-svg-mount"), ld, txt => { hintEl.textContent = "💡 " + txt; });
       const sw = mount.querySelector("#td-steps");
-      const allBtn = document.createElement("button");
-      allBtn.className = "step-pill active"; allBtn.textContent = "Все шаги";
-      const btns = [allBtn];
-      allBtn.onclick = () => { btns.forEach(b => b.classList.remove("active")); allBtn.classList.add("active"); ctrl.setStep(0); };
-      sw.appendChild(allBtn);
+
+      const stepBtns = [];
       ld.steps.forEach(s => {
         const b = document.createElement("button");
-        b.className = "step-pill"; b.textContent = s.label;
-        b.onclick = () => { btns.forEach(x => x.classList.remove("active")); b.classList.add("active"); ctrl.setStep(s.id); };
-        btns.push(b); sw.appendChild(b);
+        b.className = "step-pill";
+        b.textContent = s.label;
+        b.onclick = () => applyCircuitStep(s.id);
+        stepBtns.push({ id: s.id, el: b });
+        sw.appendChild(b);
       });
+      const allBtn = document.createElement("button");
+      allBtn.className = "step-pill";
+      allBtn.textContent = lang === "uk" ? "Вся схема" : "Вся схема";
+      allBtn.onclick = () => applyCircuitStep(0);
+      stepBtns.push({ id: 0, el: allBtn });
+      sw.appendChild(allBtn);
+
+      function applyCircuitStep(stepId) {
+        curStep = stepId;
+        ctrl.setStep(stepId);
+        stepBtns.forEach(x => x.el.classList.toggle("active", x.id === stepId));
+        if (stepId === 0) {
+          bannerEl.innerHTML = `<strong>✅ ${lang === "uk" ? "Готова схема повністю!" : "Вся схема целиком!"}</strong> ${lang === "uk" ? "Звір усі дроти перед запуском." : "Сверь все провода перед запуском."}`;
+          prevBtn.disabled = false;
+          nextStepBtn.textContent = lang === "uk" ? "Схема зібрана ✓" : "Схема собрана ✓";
+        } else {
+          const sObj = ld.steps.find(x => x.id === stepId) || ld.steps[0];
+          const guideTxt = sObj.guide ? t(sObj.guide) : sObj.label;
+          bannerEl.innerHTML = `<strong>${sObj.label}:</strong> ${guideTxt}`;
+          prevBtn.disabled = stepId <= 1;
+          nextStepBtn.textContent = stepId < ld.steps.length
+            ? `${lang === "uk" ? "Далі: Крок" : "Дальше: Шаг"} ${stepId + 1} →`
+            : `${lang === "uk" ? "Показати всю схему ✓" : "Показать всю схему ✓"}`;
+        }
+      }
+
+      prevBtn.onclick = () => {
+        if (curStep === 0) applyCircuitStep(ld.steps.length);
+        else if (curStep > 1) applyCircuitStep(curStep - 1);
+      };
+      nextStepBtn.onclick = () => {
+        if (curStep === 0) {
+          markStageSolved(openTask, activeStageIdx);
+          renderStageDots();
+          toast.textContent = "🔌 Отлично! Схема собрана!";
+        } else if (curStep < ld.steps.length) {
+          applyCircuitStep(curStep + 1);
+        } else {
+          applyCircuitStep(0);
+          markStageSolved(openTask, activeStageIdx);
+          renderStageDots();
+        }
+      };
+
+      applyCircuitStep(1);
     }
 
     // 7. CHECKLIST / SINGLE QUIZ

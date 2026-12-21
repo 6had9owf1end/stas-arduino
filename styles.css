@@ -247,6 +247,10 @@ body {
   margin-top: 10px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
   padding: 10px 14px; border-radius: 10px; font-weight: 600; font-size: 0.9rem;
 }
+.guide-banner {
+  background: #f0fdf4; border: 1.5px solid #86efac; color: #14532d;
+  padding: 12px 14px; border-radius: 12px; margin-bottom: 12px; font-size: 0.95rem;
+}
 .table-wrap { overflow-x: auto; margin-top: 12px; }
 table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 th, td { border: 1px solid var(--border); padding: 8px 11px; text-align: left; }
