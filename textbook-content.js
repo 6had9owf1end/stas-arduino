@@ -748,21 +748,39 @@
     }
   };
 
+  // Привязываем SVG-визуализации к ключевым слайдам учебника!
+  const VISUAL_MAP = {
+    "m1-l1-th1": "io_loop",
+    "m1-l2-th1": "led_flow",
+    "m1-l3-th2": "for_cycle",
+    "m1-l4-th1": "pwm_waves",
+    "m1-l5-th1": "sound_freq",
+    "m2-l1-th1": "pullup_diag",
+    "m2-l2-th1": "relay_magnet",
+    "m2-l3-th1": "voltage_divider",
+    "m3-l1-th1": "servo_pulses",
+    "m4-l1-th1": "sonar_echo",
+    "m4-l2-th1": "i2c_bus"
+  };
+
   // Применяем богатый учебник ко всем модулям курса!
   if (!Array.isArray(window.COURSE_MODULES)) return;
   window.COURSE_MODULES.forEach(mod => {
     mod.lessons.forEach(les => {
-      // 1. Заменяем короткие слайды на развёрнутые учебные
-      les.tasks.forEach(task => {
-        if (RICH_SLIDES[task.id] && task.stages && task.stages[0] && task.stages[0].type === "slides") {
-          task.stages[0].slides = RICH_SLIDES[task.id];
-        }
-      });
-      // 2. Вставляем недостающие кружки теории в начало уроков (М2 Ур4, М4 Ур1, М4 Ур4)
+      // 1. Вставляем недостающие кружки теории в начало уроков (М2 Ур4, М4 Ур1, М4 Ур4)
       const firstId = les.tasks[0] && les.tasks[0].id;
       if (firstId && EXTRA_THEORIES[firstId]) {
         les.tasks.unshift(EXTRA_THEORIES[firstId]);
       }
+      // 2. Заменяем короткие слайды на развёрнутые учебные + прикрепляем SVG-визуализации
+      les.tasks.forEach(task => {
+        if (RICH_SLIDES[task.id] && task.stages && task.stages[0] && task.stages[0].type === "slides") {
+          task.stages[0].slides = RICH_SLIDES[task.id];
+        }
+        if (VISUAL_MAP[task.id] && task.stages && task.stages[0] && task.stages[0].type === "slides" && task.stages[0].slides[0]) {
+          task.stages[0].slides[0].visual = VISUAL_MAP[task.id];
+        }
+      });
     });
   });
 })();

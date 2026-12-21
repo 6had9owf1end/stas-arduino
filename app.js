@@ -319,6 +319,8 @@
         if (sIdx === st.slides.length - 1) markStageSolved(openTask, activeStageIdx);
         renderStageDots();
         const leadHtml = s.lead ? `<p class="slide-lead">${t(s.lead)}</p>` : "";
+        const visualHtml = (s.visual && window.SLIDE_VISUALS && window.SLIDE_VISUALS[s.visual])
+          ? `<div class="slide-visual">${window.SLIDE_VISUALS[s.visual]}</div>` : "";
         const specsHtml = s.specs
           ? `<div class="slide-specs">${s.specs.map(sp => `<div class="spec-chip"><span class="spec-k">${t(sp.k)}</span><strong class="spec-v">${t(sp.v)}</strong></div>`).join("")}</div>`
           : "";
@@ -334,6 +336,7 @@
                 <span class="slide-counter">${lang === "uk" ? "Слайд" : "Слайд"} ${sIdx + 1} / ${st.slides.length}</span>
               </div>
               <h3 class="slide-title">${t(s.title)}</h3>
+              ${visualHtml}
               ${leadHtml}
               ${specsHtml}
               ${bulletsHtml}
@@ -702,6 +705,21 @@
       });
     } else if (st.type === "lcd_sim") {
       window.renderLcdSim(mount, st, {
+        t, lang,
+        onSolved: (msg) => { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = msg; }
+      });
+    } else if (st.type === "seg7_sim") {
+      window.renderSeg7Sim(mount, st, {
+        t, lang,
+        onSolved: (msg) => { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = msg; }
+      });
+    } else if (st.type === "keypad_sim") {
+      window.renderKeypadSim(mount, st, {
+        t, lang,
+        onSolved: (msg) => { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = msg; }
+      });
+    } else if (st.type === "cert_gen") {
+      window.renderCertGen(mount, st, {
         t, lang,
         onSolved: (msg) => { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = msg; }
       });

@@ -729,4 +729,212 @@
       }
     };
   };
+
+  // 8. INTERACTIVE 7-SEGMENT DISPLAY SIMULATOR (V7.0)
+  window.renderSeg7Sim = function (mount, st, ctx) {
+    const t = ctx.t;
+    const names = ["a", "b", "c", "d", "e", "f", "g"];
+    const on = { a: false, b: false, c: false, d: false, e: false, f: false, g: false };
+    const target = st.targetMask || { a: true, b: false, c: true, d: true, e: false, f: true, g: true }; // "5"
+
+    mount.innerHTML = `
+      <div class="guide-banner">
+        <strong>🔢 ${t(st.title)}</strong>
+        <div style="margin-top:4px;">${t(st.mission)}</div>
+      </div>
+      <div class="sim-split">
+        <div class="pwm-box" style="display:flex;flex-direction:column;align-items:center;min-width:240px;">
+          <svg viewBox="0 0 180 260" style="width:170px;background:#0f172a;border-radius:14px;padding:10px;">
+            <polygon id="seg-a" class="seg-bar" data-s="a" points="38,24 142,24 130,38 50,38"/>
+            <polygon id="seg-b" class="seg-bar" data-s="b" points="146,28 146,124 132,112 132,40"/>
+            <polygon id="seg-c" class="seg-bar" data-s="c" points="146,134 146,230 132,218 132,146"/>
+            <polygon id="seg-d" class="seg-bar" data-s="d" points="38,234 142,234 130,220 50,220"/>
+            <polygon id="seg-e" class="seg-bar" data-s="e" points="34,134 34,230 48,218 48,146"/>
+            <polygon id="seg-f" class="seg-bar" data-s="f" points="34,28 34,124 48,112 48,40"/>
+            <polygon id="seg-g" class="seg-bar" data-s="g" points="40,129 52,118 128,118 140,129 128,140 52,140"/>
+            <text x="90" y="18" text-anchor="middle" font-size="11" fill="#94a3b8" font-weight="800">a</text>
+            <text x="160" y="80" text-anchor="middle" font-size="11" fill="#94a3b8" font-weight="800">b</text>
+            <text x="160" y="186" text-anchor="middle" font-size="11" fill="#94a3b8" font-weight="800">c</text>
+            <text x="90" y="252" text-anchor="middle" font-size="11" fill="#94a3b8" font-weight="800">d</text>
+            <text x="20" y="186" text-anchor="middle" font-size="11" fill="#94a3b8" font-weight="800">e</text>
+            <text x="20" y="80" text-anchor="middle" font-size="11" fill="#94a3b8" font-weight="800">f</text>
+            <text x="90" y="133" text-anchor="middle" font-size="11" fill="#0f172a" font-weight="900">g</text>
+          </svg>
+        </div>
+        <div class="pwm-box" style="flex:1;">
+          <div style="font-weight:800;margin-bottom:8px;">${ctx.lang === "uk" ? "Масив сегментів (a..g):" : "Массив сегментов (a..g):"}</div>
+          <pre class="slide-code" id="seg7-code"></pre>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            <button class="btn btn-primary" id="seg7-check">${ctx.lang === "uk" ? "Перевірити цифру" : "Проверить цифру"}</button>
+            <button class="btn btn-outline" id="seg7-clr">${ctx.lang === "uk" ? "Скинути" : "Сбросить"}</button>
+          </div>
+          <div id="seg7-msg" style="margin-top:10px;font-weight:700;"></div>
+        </div>
+      </div>
+    `;
+
+    const codeEl = mount.querySelector("#seg7-code");
+    const msgEl = mount.querySelector("#seg7-msg");
+
+    function sync() {
+      names.forEach(s => {
+        const el = mount.querySelector(`#seg-${s}`);
+        el.setAttribute("fill", on[s] ? "#ef4444" : "#334155");
+      });
+      const vals = names.map(s => on[s] ? "1" : "0").join(", ");
+      codeEl.textContent = `// Сегменты:     a, b, c, d, e, f, g\nbyte digit[7] = {${vals}};`;
+    }
+    sync();
+
+    mount.querySelectorAll(".seg-bar").forEach(bar => {
+      bar.style.cursor = "pointer";
+      bar.onclick = () => { const s = bar.dataset.s; on[s] = !on[s]; sync(); };
+    });
+    mount.querySelector("#seg7-clr").onclick = () => { names.forEach(s => on[s] = false); sync(); msgEl.textContent = ""; };
+    mount.querySelector("#seg7-check").onclick = () => {
+      const ok = names.every(s => !!on[s] === !!target[s]);
+      if (ok) {
+        msgEl.style.color = "#15803d";
+        msgEl.textContent = "✅ " + t(st.successText);
+        ctx.onSolved("🔢 " + (ctx.lang === "uk" ? "Цифру на 7-сегментнику зібрано ідеально!" : "Цифра на 7-сегментнике собрана идеально!"));
+      } else {
+        msgEl.style.color = "#b91c1c";
+        msgEl.textContent = ctx.lang === "uk" ? "Ще не схоже! Клікай по паличках a..g, щоб увімкнути/вимкнути їх." : "Пока не похоже! Кликай по палочкам a..g, чтобы включить или погасить нужные сегменты.";
+      }
+    };
+  };
+
+  // 9. INTERACTIVE KEYPAD 4x4 CODE SAFE SIMULATOR (V7.0)
+  window.renderKeypadSim = function (mount, st, ctx) {
+    const t = ctx.t;
+    const pin = st.secretPin || "2026";
+    const keys = [
+      ["1", "2", "3", "A"],
+      ["4", "5", "6", "B"],
+      ["7", "8", "9", "C"],
+      ["*", "0", "#", "D"]
+    ];
+    let entered = "";
+
+    mount.innerHTML = `
+      <div class="guide-banner">
+        <strong>🔐 ${t(st.title)}</strong>
+        <div style="margin-top:4px;">${t(st.mission)}</div>
+      </div>
+      <div class="sim-split">
+        <div class="keypad-wrap">
+          <div class="keypad-screen" id="kp-scr">PIN: ____</div>
+          <div class="keypad-grid" id="kp-grid"></div>
+        </div>
+        <div class="pwm-box" style="flex:1;">
+          <div style="font-weight:800;margin-bottom:8px;">📡 ${ctx.lang === "uk" ? "Сканер матриці (4 рядки × 4 стовпці):" : "Сканер матрицы (4 строки × 4 столбца):"}</div>
+          <div id="kp-trace" class="hint-bar">${ctx.lang === "uk" ? "Натисни будь-яку кнопку на клавіатурі ліворуч!" : "Нажми любую кнопку на клавиатуре слева!"}</div>
+          <div id="kp-lock" class="lock-state-box">🔒 ${ctx.lang === "uk" ? "СЕЙФ ЗАКРИТО (серва = 0°)" : "СЕЙФ ЗАКРЫТ (серва = 0°)"}</div>
+        </div>
+      </div>
+    `;
+
+    const scr = mount.querySelector("#kp-scr");
+    const grid = mount.querySelector("#kp-grid");
+    const trace = mount.querySelector("#kp-trace");
+    const lock = mount.querySelector("#kp-lock");
+
+    keys.forEach((row, r) => {
+      row.forEach((k, c) => {
+        const b = document.createElement("button");
+        b.className = "kp-btn" + (isNaN(k) ? " kp-fn" : "");
+        b.textContent = k;
+        b.onclick = () => {
+          trace.textContent = `⚡ ROW ${r + 1} (D${9 - r}) × COL ${c + 1} (D${5 - c}) → клавиша '${k}'`;
+          if (k === "*") {
+            entered = "";
+            scr.textContent = "PIN: ____";
+            return;
+          }
+          if (k === "#") {
+            if (entered === pin) {
+              lock.classList.add("unlocked");
+              lock.innerHTML = `🔓 <strong>${ctx.lang === "uk" ? "ДОСТУП ДОЗВОЛЕНО! (gate.write(90))" : "ДОСТУП РАЗРЕШЁН! (gate.write(90))"}</strong>`;
+              scr.textContent = "ACCESS OK ✓";
+              ctx.onSolved("🔐 " + (ctx.lang === "uk" ? "Кодовий замок відкрито!" : "Кодовый замок открыт!"));
+            } else {
+              scr.textContent = "WRONG PIN ❌";
+              entered = "";
+            }
+            return;
+          }
+          if (entered.length < 6) {
+            entered += k;
+            scr.textContent = "PIN: " + "*".repeat(entered.length) + ` (${entered})`;
+          }
+        };
+        grid.appendChild(b);
+      });
+    });
+  };
+
+  // 10. GRADUATION CERTIFICATE GENERATOR (PNG DOWNLOAD — V7.0)
+  window.renderCertGen = function (mount, st, ctx) {
+    const t = ctx.t;
+    mount.innerHTML = `
+      <div class="guide-banner">
+        <strong>🎓 ${t(st.title)}</strong>
+        <div style="margin-top:4px;">${t(st.mission)}</div>
+      </div>
+      <div class="pwm-box">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+          <input type="text" id="cert-name" placeholder="${ctx.lang === "uk" ? "Введи своє ім'я та прізвище..." : "Введи своё имя и фамилию..."}" style="flex:1;min-width:220px;padding:10px 14px;border-radius:10px;border:1.5px solid #cbd5e1;font-size:1rem;font-weight:700;"/>
+          <button class="btn btn-primary" id="cert-make">🏆 ${ctx.lang === "uk" ? "Створити диплом" : "Создать диплом"}</button>
+          <a class="btn btn-outline hidden" id="cert-dl" download="ArduinoLab_Certificate.png">⬇ ${ctx.lang === "uk" ? "Завантажити PNG" : "Скачать PNG"}</a>
+        </div>
+        <canvas id="cert-canvas" width="900" height="540" style="width:100%;max-width:760px;border-radius:14px;border:2px solid #0f766e;display:block;margin:0 auto;"></canvas>
+      </div>
+    `;
+    const canvas = mount.querySelector("#cert-canvas");
+    const c2 = canvas.getContext("2d");
+    const nameIn = mount.querySelector("#cert-name");
+    const dl = mount.querySelector("#cert-dl");
+
+    function drawCert(studentName) {
+      const grad = c2.createLinearGradient(0, 0, 900, 540);
+      grad.addColorStop(0, "#0f172a"); grad.addColorStop(1, "#134e4a");
+      c2.fillStyle = grad; c2.fillRect(0, 0, 900, 540);
+      c2.strokeStyle = "#14b8a6"; c2.lineWidth = 8; c2.strokeRect(24, 24, 852, 492);
+      c2.strokeStyle = "#f59e0b"; c2.lineWidth = 2; c2.strokeRect(38, 38, 824, 464);
+
+      c2.fillStyle = "#5eead4"; c2.font = "bold 20px Segoe UI"; c2.textAlign = "center";
+      c2.fillText("⚡ ARDUINOLAB • TINKERCAD & ELECTRONICS ACADEMY", 450, 98);
+
+      c2.fillStyle = "#ffffff"; c2.font = "bold 46px Segoe UI";
+      c2.fillText(ctx.lang === "uk" ? "СЕРТИФІКАТ ВИПУСКНИКА" : "СЕРТИФИКАТ ВЫПУСКНИКА", 450, 168);
+
+      c2.fillStyle = "#cbd5e1"; c2.font = "22px Segoe UI";
+      c2.fillText(ctx.lang === "uk" ? "Нагороджується юний інженер:" : "Награждается юный инженер:", 450, 224);
+
+      c2.fillStyle = "#fbbf24"; c2.font = "bold 44px Segoe UI";
+      c2.fillText(studentName || (ctx.lang === "uk" ? "Твоє Ім'я" : "Твоё Имя"), 450, 294);
+
+      c2.fillStyle = "#e2e8f0"; c2.font = "20px Segoe UI";
+      c2.fillText(ctx.lang === "uk"
+        ? "за успішне проходження 6 модулів курсу «Arduino + Tinkercad: Розумне містечко»"
+        : "за успешное прохождение 6 модулей курса «Arduino + Tinkercad: Умный городок»", 450, 358);
+
+      const xpTxt = document.getElementById("header-xp") ? document.getElementById("header-xp").textContent : "1000 XP";
+      c2.fillStyle = "#34d399"; c2.font = "bold 24px Segoe UI";
+      c2.fillText(`🏆 ${xpTxt}  •  ${new Date().toLocaleDateString()}`, 450, 424);
+
+      c2.fillStyle = "#94a3b8"; c2.font = "16px Segoe UI";
+      c2.fillText("Arduino Uno • PWM • Sensors • Servo • LCD I2C • Keypad • Tinkercad 3D", 450, 474);
+    }
+    drawCert("");
+
+    mount.querySelector("#cert-make").onclick = () => {
+      const nm = nameIn.value.trim();
+      if (!nm) { nameIn.focus(); return; }
+      drawCert(nm);
+      dl.href = canvas.toDataURL("image/png");
+      dl.classList.remove("hidden");
+      ctx.onSolved("🎓 " + (ctx.lang === "uk" ? "Диплом готовий! Завантажуй і покажи друзям!" : "Диплом готов! Скачивай и сохрани на память!"));
+    };
+  };
 })();
