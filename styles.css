@@ -297,3 +297,46 @@ th { background: #f8fafc; font-weight: 700; }
 .ach-icon { font-size: 2rem; margin-bottom: 6px; }
 .ach-title { font-weight: 800; font-size: 0.95rem; }
 .ach-desc { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+/* ==================== V5.0 INTERACTIVE COMPONENT LAB ==================== */
+.wirefix-banner {
+  background: #fef2f2; border: 1.5px solid #fca5a5; color: #7f1d1d;
+  padding: 12px 14px; border-radius: 12px; margin-bottom: 12px; font-size: 0.94rem;
+}
+.wirefix-banner.is-fixed {
+  background: #f0fdf4; border-color: #86efac; color: #14532d;
+}
+.pwm-box {
+  background: #ffffff; border: 1.5px solid var(--border); border-radius: 14px; padding: 16px;
+}
+.pwm-readout {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+  font-size: 0.95rem; margin-bottom: 10px; color: #0f172a;
+}
+.pwm-visual-row {
+  display: flex; align-items: center; gap: 16px; margin-top: 14px; flex-wrap: wrap;
+}
+.pwm-led-card {
+  width: 110px; padding: 14px; border-radius: 12px; background: #0f172a; color: #f8fafc;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.pwm-led-bulb {
+  width: 44px; height: 44px; border-radius: 50%; border: 2px solid #facc15;
+  transition: box-shadow 0.08s ease, background 0.08s ease;
+}
+.tc-mission-card {
+  background: linear-gradient(135deg, #f0fdfa 0%, #eff6ff 100%);
+  border: 2px solid #14b8a6; border-radius: 16px; padding: 18px 20px;
+}
+.tc-mission-badge {
+  display: inline-block; background: #0f766e; color: #fff; font-weight: 800;
+  font-size: 0.78rem; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.4px;
+}
+.tc-mission-steps {
+  margin: 0 0 10px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px;
+  font-size: 0.94rem; color: #0f172a;
+}
+.tc-code-pre {
+  background: #11131a; color: #e6edf3; padding: 12px; border-radius: 10px;
+  overflow-x: auto; font-family: Consolas, monospace; font-size: 0.85rem; margin-top: 8px;
+}

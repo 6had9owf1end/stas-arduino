@@ -613,6 +613,29 @@
       });
     }
 
+    // 8. UNIVERSAL COMPONENT ANATOMY / WIRE FIX / PWM SIM / TINKERCAD MISSION (V5.0)
+    else if (st.type === "component_anatomy") {
+      window.renderComponentAnatomy(mount, st, {
+        t, lang,
+        onSolved: (msg) => { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = msg; }
+      });
+    } else if (st.type === "wire_fix") {
+      window.renderWireFix(mount, st, {
+        t, lang,
+        onSolved: (msg) => { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = msg; }
+      });
+    } else if (st.type === "pwm_sim") {
+      window.renderPwmSim(mount, st, {
+        t, lang,
+        onSolved: (msg) => { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = msg; }
+      });
+    } else if (st.type === "tinkercad_mission") {
+      window.renderTinkercadMission(mount, st, {
+        t, lang,
+        onSolved: (msg) => { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = msg; }
+      });
+    }
+
     // AI Help Buttons
     const buildPrompt = (forAgy) => {
       const mod = modules[activeModuleIdx];
