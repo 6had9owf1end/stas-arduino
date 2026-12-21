@@ -277,18 +277,33 @@
         const s = st.slides[sIdx];
         if (sIdx === st.slides.length - 1) markStageSolved(openTask, activeStageIdx);
         renderStageDots();
+        const leadHtml = s.lead ? `<p class="slide-lead">${t(s.lead)}</p>` : "";
+        const specsHtml = s.specs
+          ? `<div class="slide-specs">${s.specs.map(sp => `<div class="spec-chip"><span class="spec-k">${t(sp.k)}</span><strong class="spec-v">${t(sp.v)}</strong></div>`).join("")}</div>`
+          : "";
+        const bulletsHtml = s.bullets ? `<ul class="slide-bullets">${t(s.bullets).map(b => `<li>${b}</li>`).join("")}</ul>` : "";
+        const codeHtml = s.code ? `<pre class="slide-code">${String(typeof s.code === "object" ? t(s.code) : s.code).replace(/</g, "&lt;")}</pre>` : "";
+        const warnHtml = s.warn ? `<div class="slide-warn">⚠️ ${t(s.warn)}</div>` : "";
+        const calloutHtml = s.callout ? `<div class="slide-callout">💡 ${t(s.callout)}</div>` : "";
         mount.innerHTML = `
           <div class="slide-card">
             <div>
-              <span class="slide-tag" style="background:${s.color}">${s.tag}</span>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                <span class="slide-tag" style="background:${s.color || "#0f766e"}">${typeof s.tag === "object" ? t(s.tag) : s.tag}</span>
+                <span class="slide-counter">${lang === "uk" ? "Слайд" : "Слайд"} ${sIdx + 1} / ${st.slides.length}</span>
+              </div>
               <h3 class="slide-title">${t(s.title)}</h3>
-              <ul class="slide-bullets">${t(s.bullets).map(b => `<li>${b}</li>`).join("")}</ul>
-              <div class="slide-callout">💡 ${t(s.callout)}</div>
+              ${leadHtml}
+              ${specsHtml}
+              ${bulletsHtml}
+              ${codeHtml}
+              ${warnHtml}
+              ${calloutHtml}
             </div>
             <div class="slide-nav">
-              <button class="btn btn-outline" id="sl-prev" ${sIdx === 0 ? "disabled" : ""}>←</button>
+              <button class="btn btn-outline" id="sl-prev" ${sIdx === 0 ? "disabled" : ""}>← ${lang === "uk" ? "Назад" : "Назад"}</button>
               <div class="slide-pips">${st.slides.map((_, i) => `<span class="slide-pip ${i === sIdx ? "active" : ""}" data-i="${i}"></span>`).join("")}</div>
-              <button class="btn btn-primary" id="sl-next">${sIdx === st.slides.length - 1 ? "✓" : "→"}</button>
+              <button class="btn btn-primary" id="sl-next">${sIdx === st.slides.length - 1 ? (lang === "uk" ? "Прочитано ✓" : "Прочитано ✓") : (lang === "uk" ? "Далі →" : "Дальше →")}</button>
             </div>
           </div>
         `;
