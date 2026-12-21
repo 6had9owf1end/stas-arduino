@@ -44,6 +44,7 @@
   let track = "scratch";
   let activeModuleIdx = 0;
   let activeFilter = "all";
+  let activeLevel = "all";
   let openTask = null;
   let activeStageIdx = 0;
   let activeBugIdx = 0;
@@ -171,6 +172,23 @@
     return task.icon || "1";
   }
 
+  function getTaskLevel(tk) {
+    if (tk.level) return tk.level;
+    if (tk.kind === "bonus" || tk.icon === "star") return "pro";
+    if (tk.kind === "theory") return "base";
+    return tk.icon === "1" ? "base" : "mid";
+  }
+
+  function levelBadgeHtml(lvl) {
+    const map = {
+      base: { cls: "lvl-base", ru: "🟢 База", uk: "🟢 База" },
+      mid:  { cls: "lvl-mid",  ru: "🟡 Средний", uk: "🟡 Середній" },
+      pro:  { cls: "lvl-pro",  ru: "🔥 Профи", uk: "🔥 Профі" }
+    };
+    const m = map[lvl] || map.base;
+    return `<span class="node-lvl-badge ${m.cls}">${lang === "uk" ? m.uk : m.ru}</span>`;
+  }
+
   function renderModuleMap() {
     const mod = modules[activeModuleIdx];
     document.getElementById("mod-title").textContent = `${mod.number}. ${t(mod.title)}`;
@@ -181,10 +199,22 @@
     document.getElementById("cnt-all").textContent = allC;
     document.getElementById("cnt-todo").textContent = todoC;
 
+    // Update level filter labels for RU/UA
+    const lvlLabels = lang === "uk"
+      ? { all: "🎯 Усі", base: "🟢 База", mid: "🟡 Середній", pro: "🔥 Профі" }
+      : { all: "🎯 Все", base: "🟢 База", mid: "🟡 Средний", pro: "🔥 Профи" };
+    document.querySelectorAll(".level-pill").forEach(b => {
+      if (lvlLabels[b.dataset.level]) b.textContent = lvlLabels[b.dataset.level];
+    });
+
     const wrap = document.getElementById("lessons-container");
     wrap.innerHTML = "";
     mod.lessons.forEach(lesson => {
-      const visible = lesson.tasks.filter(tk => activeFilter === "all" || !isTaskDone(tk));
+      const visible = lesson.tasks.filter(tk => {
+        const okStatus = activeFilter === "all" || !isTaskDone(tk);
+        const okLevel = activeLevel === "all" || getTaskLevel(tk) === activeLevel;
+        return okStatus && okLevel;
+      });
       if (!visible.length) return;
       const g = document.createElement("div");
       g.className = "lesson-group";
@@ -194,14 +224,16 @@
 
       visible.forEach(tk => {
         const done = isTaskDone(tk);
+        const lvl = getTaskLevel(tk);
         const node = document.createElement("button");
         node.className = "task-node";
-        const cls = done ? " done" : (tk.kind === "bonus" || tk.icon === "star" ? " bonus-style" : "");
+        const cls = done ? " done" : (lvl === "pro" ? " bonus-style" : (lvl === "mid" ? " mid-style" : ""));
         node.innerHTML = `
           <div class="node-circle-wrap">
             <div class="node-circle${cls}">${iconSymbol(tk)}</div>
             <span class="node-counter">${getTaskScore(tk)}/${tk.stages.length}</span>
           </div>
+          ${levelBadgeHtml(lvl)}
           <div class="node-title">${t(tk.title)}</div>
         `;
         node.addEventListener("click", () => {
@@ -222,6 +254,15 @@
     btn.addEventListener("click", () => {
       activeFilter = btn.dataset.filter;
       document.querySelectorAll(".filter-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderModuleMap();
+    });
+  });
+
+  document.querySelectorAll(".level-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeLevel = btn.dataset.level;
+      document.querySelectorAll(".level-pill").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       renderModuleMap();
     });
@@ -252,7 +293,7 @@
 
   function renderOpenTask() {
     if (!openTask) return;
-    document.getElementById("task-title").textContent = t(openTask.title);
+    document.getElementById("task-title").innerHTML = `${levelBadgeHtml(getTaskLevel(openTask))} <span>${t(openTask.title)}</span>`;
     renderStageDots();
 
     const mount = document.getElementById("stage-mount");

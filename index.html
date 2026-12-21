@@ -63,13 +63,21 @@
               <p id="mod-subtitle" class="muted"></p>
             </div>
 
-            <div class="filter-tabs">
-              <button class="filter-tab active" data-filter="all">
-                <span data-i18n="filter_all">Все задания</span> <span class="cnt" id="cnt-all">0</span>
-              </button>
-              <button class="filter-tab" data-filter="todo">
-                <span data-i18n="filter_todo">Не решено</span> <span class="cnt" id="cnt-todo">0</span>
-              </button>
+            <div class="filter-bar">
+              <div class="filter-tabs">
+                <button class="filter-tab active" data-filter="all">
+                  <span data-i18n="filter_all">Все задания</span> <span class="cnt" id="cnt-all">0</span>
+                </button>
+                <button class="filter-tab" data-filter="todo">
+                  <span data-i18n="filter_todo">Не решено</span> <span class="cnt" id="cnt-todo">0</span>
+                </button>
+              </div>
+              <div class="level-filters" id="level-filters">
+                <button class="level-pill active" data-level="all">🎯 Все</button>
+                <button class="level-pill" data-level="base">🟢 База</button>
+                <button class="level-pill" data-level="mid">🟡 Средний</button>
+                <button class="level-pill" data-level="pro">🔥 Профи</button>
+              </div>
             </div>
 
             <div id="lessons-container"></div>
@@ -159,6 +167,7 @@
   <script src="lessons.js"></script>
   <script src="lessons-part2.js"></script>
   <script src="textbook-content.js"></script>
+  <script src="pro-challenges.js"></script>
   <script src="schematic-engine.js"></script>
   <script src="app.js"></script>
 </body>
