@@ -276,6 +276,89 @@
           el("text", { x: lx, y: p0.y + 1, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: col }, g).textContent = lbl;
         });
         el("text", { x: p0.x + 33, y: p0.y + 44, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = comp.label;
+      } else if (comp.type === "potentiometer") {
+        // 3 pins in row C: startCol, startCol+1 (wiper), startCol+2
+        const pL = resolvePoint(`C${comp.startCol}`);
+        const pM = resolvePoint(`C${comp.startCol + 1}`);
+        const pR = resolvePoint(`C${comp.startCol + 2}`);
+        const cx = pM.x, cy = pM.y - 26;
+        [pL, pM, pR].forEach(p => {
+          el("line", { x1: p.x, y1: p.y, x2: p.x, y2: cy + 16, stroke: "#64748b", "stroke-width": 2.8 }, g);
+        });
+        el("circle", { cx, cy, r: 22, fill: "#2563eb", stroke: "#1e3a8a", "stroke-width": 2 }, g);
+        el("circle", { cx, cy, r: 16, fill: "#60a5fa", stroke: "#1e40af", "stroke-width": 1.5 }, g);
+        el("line", { x1: cx, y1: cy, x2: cx - 10, y2: cy + 10, stroke: "#0f172a", "stroke-width": 3.5, "stroke-linecap": "round" }, g);
+        el("text", { x: pL.x, y: pL.y + 15, "text-anchor": "middle", "font-size": 9, "font-weight": 700, fill: "#ef4444" }, g).textContent = "+";
+        el("text", { x: pM.x, y: pM.y + 15, "text-anchor": "middle", "font-size": 9, "font-weight": 700, fill: "#7c3aed" }, g).textContent = "S";
+        el("text", { x: pR.x, y: pR.y + 15, "text-anchor": "middle", "font-size": 9, "font-weight": 700, fill: "#1e293b" }, g).textContent = "−";
+        el("text", { x: cx, y: pM.y + 28, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = comp.label;
+      } else if (comp.type === "servo") {
+        // SG90 Servo positioned cleanly in columns startCol..startCol+2 (pins in row F: GND, 5V, SIG)
+        const p0 = resolvePoint(`F${comp.startCol}`);
+        const cx = p0.x + colStep;
+        const cy = p0.y + 34;
+        [0, 1, 2].forEach(i => {
+          const px = p0.x + i * colStep;
+          const col = i === 0 ? "#78350f" : i === 1 ? "#ef4444" : "#f59e0b";
+          el("line", { x1: px, y1: p0.y, x2: px, y2: cy - 14, stroke: col, "stroke-width": 3 }, g);
+        });
+        el("rect", { x: cx - 34, y: cy - 16, width: 68, height: 38, rx: 6, fill: "#0284c7", stroke: "#0369a1", "stroke-width": 1.8 }, g);
+        el("circle", { cx: cx + 14, cy: cy + 3, r: 10, fill: "#ffffff", stroke: "#64748b", "stroke-width": 1.4 }, g);
+        el("rect", { x: cx + 10, y: cy - 22, width: 8, height: 26, rx: 4, fill: "#f8fafc", stroke: "#475569", "stroke-width": 1.3 }, g);
+        el("circle", { cx: cx + 14, cy: cy + 3, r: 3, fill: "#334155" }, g);
+        ["GND", "5V", "SIG"].forEach((lbl, i) => {
+          el("text", { x: p0.x + i * colStep, y: p0.y - 6, "text-anchor": "middle", "font-size": 8.5, "font-weight": 800, fill: "#334155" }, g).textContent = lbl;
+        });
+        el("text", { x: cx, y: cy + 34, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = comp.label;
+      } else if (comp.type === "ultrasonic") {
+        // HC-SR04 4 pins in row C: startCol (VCC), +1 (TRIG), +2 (ECHO), +3 (GND)
+        const p0 = resolvePoint(`C${comp.startCol}`);
+        const w = 96;
+        const bx = p0.x - 12;
+        const by = p0.y - 44;
+        [0, 1, 2, 3].forEach(i => {
+          const px = p0.x + i * colStep;
+          el("line", { x1: px, y1: p0.y, x2: px, y2: by + 38, stroke: "#64748b", "stroke-width": 2.4 }, g);
+        });
+        el("rect", { x: bx, y: by, width: w, height: 40, rx: 5, fill: "#1d4ed8", stroke: "#1e3a8a", "stroke-width": 1.6 }, g);
+        el("circle", { cx: bx + 24, cy: by + 20, r: 14, fill: "#e2e8f0", stroke: "#475569", "stroke-width": 1.6 }, g);
+        el("circle", { cx: bx + 24, cy: by + 20, r: 9, fill: "#64748b" }, g);
+        el("circle", { cx: bx + 72, cy: by + 20, r: 14, fill: "#e2e8f0", stroke: "#475569", "stroke-width": 1.6 }, g);
+        el("circle", { cx: bx + 72, cy: by + 20, r: 9, fill: "#64748b" }, g);
+        ["VCC", "TRG", "ECH", "GND"].forEach((lbl, i) => {
+          el("text", { x: p0.x + i * colStep, y: p0.y + 14, "text-anchor": "middle", "font-size": 8, "font-weight": 800, fill: "#1e293b" }, g).textContent = lbl;
+        });
+        el("text", { x: bx + w / 2, y: by - 6, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e3a8a" }, g).textContent = comp.label;
+      } else if (comp.type === "lcd_i2c") {
+        // LCD 1602 I2C: 4 pins in row F: startCol (GND), +1 (VCC), +2 (SDA), +3 (SCL)
+        const p0 = resolvePoint(`F${comp.startCol}`);
+        const bx = p0.x - 16;
+        const by = p0.y + 12;
+        [0, 1, 2, 3].forEach(i => {
+          const px = p0.x + i * colStep;
+          el("line", { x1: px, y1: p0.y, x2: px, y2: by + 4, stroke: "#64748b", "stroke-width": 2.4 }, g);
+        });
+        el("rect", { x: bx, y: by, width: 176, height: 64, rx: 6, fill: "#15803d", stroke: "#14532d", "stroke-width": 1.8 }, g);
+        el("rect", { x: bx + 12, y: by + 10, width: 152, height: 44, rx: 3, fill: "#1d4ed8", stroke: "#0f172a", "stroke-width": 1.5 }, g);
+        el("text", { x: bx + 88, y: by + 28, "text-anchor": "middle", "font-size": 10, "font-weight": 800, fill: "#e0f2fe", "font-family": "monospace" }, g).textContent = comp.line1 || "MINECRAFT TOWN";
+        el("text", { x: bx + 88, y: by + 44, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#bae6fd", "font-family": "monospace" }, g).textContent = comp.line2 || "STATUS: ONLINE";
+        ["GND", "VCC", "SDA", "SCL"].forEach((lbl, i) => {
+          el("text", { x: p0.x + i * colStep, y: p0.y - 6, "text-anchor": "middle", "font-size": 8, "font-weight": 800, fill: "#1e293b" }, g).textContent = lbl;
+        });
+      } else if (comp.type === "ir_receiver") {
+        // 3 pins in row C: startCol (OUT), +1 (GND), +2 (VCC)
+        const p0 = resolvePoint(`C${comp.startCol}`);
+        const cx = p0.x + colStep;
+        const cy = p0.y - 16;
+        [0, 1, 2].forEach(i => {
+          el("line", { x1: p0.x + i * colStep, y1: p0.y, x2: p0.x + i * colStep, y2: cy + 10, stroke: "#64748b", "stroke-width": 2.2 }, g);
+        });
+        el("rect", { x: cx - 18, y: cy - 12, width: 36, height: 24, rx: 4, fill: "#0f172a", stroke: "#475569", "stroke-width": 1.4 }, g);
+        el("circle", { cx, cy, r: 8, fill: "#334155", stroke: "#94a3b8", "stroke-width": 1 }, g);
+        ["OUT", "GND", "5V"].forEach((lbl, i) => {
+          el("text", { x: p0.x + i * colStep, y: p0.y + 14, "text-anchor": "middle", "font-size": 8, "font-weight": 800, fill: "#1e293b" }, g).textContent = lbl;
+        });
+        el("text", { x: cx, y: cy - 16, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = comp.label;
       }
 
       if (comp.tip) registerTip(g, comp.tip);
