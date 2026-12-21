@@ -1,84 +1,118 @@
 // ============================================================
-//  ИНТЕРАКТИВНАЯ LMS-ПЛАТФОРМА «ARDUINO LAB»
-//  Модули + круговые кольца прогресса + кружки заданий + 6W + тесты
+//  ARDUINOLAB V3.0 — ИНТЕРАКТИВНЫЙ ДВИЖОК УРОВНЕЙ + ДОКТОР СХЕМ
 // ============================================================
 
 (function () {
-  const STORE_KEY = "arduino_lab_lms_v2";
+  const STORE_KEY = "arduino_lab_lms_v3";
   const modules = window.COURSE_MODULES || [];
+  const bugs = window.CIRCUIT_BUGS || [];
+
+  const UI_STR = {
+    ru: {
+      nav_course: "Курс", nav_lab: "Лаборатория", nav_hall: "Зал славы",
+      course_sub: "От первых схем до умных гаджетов", open_tc: "🔌 Открыть Tinkercad ↗",
+      filter_all: "Все задания", filter_todo: "Не решено", back_btn: "← К модулю",
+      ask_gemini: "✨ Помощь в Gemini", ask_agy: "🚀 Для Antigravity",
+      doc_title: "🩺 Доктор схем — Найди ошибку до запуска в Tinkercad!",
+      doc_sub: "В каждой схеме спрятана частая ошибка, из-за которой схема не работает или сгорает. Найди её!",
+      bb_title: "🧪 Интерактивный тренажёр макетной платы (830 точек)",
+      bb_sub: "Кликни по любой дырочке — зелёным подсветятся все контакты, соединённые с ней внутри!",
+      res_title: "🎨 Определитель резисторов по цветным полоскам",
+      hall_title: "🏆 Зал славы и достижения",
+      hall_sub: "Проходи уроки, чини код и лечи схемы в «Докторе схем», чтобы открыть все значки!",
+      next_stage: "Следующий уровень →", finish_task: "Завершить задание ✓",
+      check_btn: "Проверить ответ ✓", reset_btn: "Сбросить"
+    },
+    uk: {
+      nav_course: "Курс", nav_lab: "Лабораторія", nav_hall: "Зал слави",
+      course_sub: "Від перших схем до розумних гаджетів", open_tc: "🔌 Відкрити Tinkercad ↗",
+      filter_all: "Усі завдання", filter_todo: "Не вирішено", back_btn: "← До модуля",
+      ask_gemini: "✨ Допомога в Gemini", ask_agy: "🚀 Для Antigravity",
+      doc_title: "🩺 Доктор схем — Знайди помилку до запуску в Tinkercad!",
+      doc_sub: "У кожній схемі захована часта помилка, через яку схема не працює або згорає. Знайдеш її?",
+      bb_title: "🧪 Інтерактивний тренажер макетної плати (830 точок)",
+      bb_sub: "Клікни по будь-якому отвору — зеленим підсвітяться всі контакти, з'єднані з ним всередині!",
+      res_title: "🎨 Визначник резисторів за кольоровими смужками",
+      hall_title: "🏆 Зал слави та досягнення",
+      hall_sub: "Проходь уроки, лагодь код і лікуй схеми в «Докторі схем», щоб відкрити всі значки!",
+      next_stage: "Наступний рівень →", finish_task: "Завершити завдання ✓",
+      check_btn: "Перевірити відповідь ✓", reset_btn: "Скинути"
+    }
+  };
+
+  let lang = "ru";
+  let track = "scratch";
+  let activeModuleIdx = 0;
+  let activeFilter = "all";
+  let openTask = null;
+  let activeStageIdx = 0;
+  let activeBugIdx = 0;
 
   let state = loadState();
-  let activeModuleIdx = 0;
-  let activeFilter = "all"; // "all" | "todo"
-  let activeTrack = "scratch"; // "scratch" | "python"
-  let openTask = null;
-
   function loadState() {
     try {
       const raw = localStorage.getItem(STORE_KEY);
-      return raw ? JSON.parse(raw) : { scores: {} };
-    } catch {
-      return { scores: {} };
-    }
+      return raw ? JSON.parse(raw) : { stages: {}, bugs: {} };
+    } catch { return { stages: {}, bugs: {} }; }
   }
+  function saveState() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {} }
 
-  function saveState() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+  const t = (obj) => (typeof obj === "string" ? obj : (obj[lang] || obj.ru || ""));
+  const ui = (k) => UI_STR[lang][k] || k;
+
+  function stageKey(task, sIdx) { return `${task.id}__${sIdx}`; }
+  function isStageSolved(task, sIdx) { return !!state.stages[stageKey(task, sIdx)]; }
+  function markStageSolved(task, sIdx) {
+    state.stages[stageKey(task, sIdx)] = true;
+    saveState();
+    updateHeader();
+    renderSidebar();
   }
-
   function getTaskScore(task) {
-    return Math.min(task.total, state.scores[task.id] || 0);
+    let n = 0;
+    task.stages.forEach((_, i) => { if (isStageSolved(task, i)) n++; });
+    return n;
+  }
+  function isTaskDone(task) { return getTaskScore(task) >= task.stages.length; }
+
+  function getModuleProgress(mod) {
+    let d = 0, tot = 0;
+    mod.lessons.forEach(l => l.tasks.forEach(tk => { tot += tk.stages.length; d += getTaskScore(tk); }));
+    return tot ? d / tot : 0;
   }
 
-  function isTaskDone(task) {
-    return getTaskScore(task) >= task.total;
-  }
-
-  function getAllTasks() {
-    const out = [];
-    modules.forEach(m => m.lessons.forEach(l => l.tasks.forEach(t => out.push({ mod: m, task: t }))));
-    return out;
-  }
-
-  function calcTotalXp() {
+  function calcXp() {
     let xp = 0;
-    getAllTasks().forEach(({ task }) => {
-      const sc = getTaskScore(task);
-      if (sc > 0) xp += Math.round((sc / task.total) * task.xp);
-    });
+    modules.forEach(m => m.lessons.forEach(l => l.tasks.forEach(tk => {
+      const sc = getTaskScore(tk);
+      if (sc) xp += Math.round((sc / tk.stages.length) * tk.xp);
+    })));
+    xp += Object.keys(state.bugs).length * 40;
     return xp;
   }
 
-  function getModuleProgress(mod) {
-    let done = 0, total = 0;
-    mod.lessons.forEach(l => l.tasks.forEach(t => {
-      total += t.total;
-      done += getTaskScore(t);
-    }));
-    return total ? done / total : 0;
+  function applyStaticI18n() {
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      el.textContent = ui(el.dataset.i18n);
+    });
   }
 
   function makeRingSvg(ratio) {
-    const r = 9;
-    const circ = 2 * Math.PI * r;
-    const offset = circ * (1 - ratio);
-    const stroke = ratio > 0 ? "#10b981" : "#cbd5e1";
-    return `
-      <svg class="ring-svg" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="3.2"/>
-        <circle cx="12" cy="12" r="${r}" fill="none" stroke="${stroke}" stroke-width="3.2"
-          stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" stroke-linecap="round"/>
-      </svg>
-    `;
+    const r = 9, circ = 2 * Math.PI * r, offset = circ * (1 - ratio);
+    return `<svg class="ring-svg" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="3.2"/>
+      <circle cx="12" cy="12" r="${r}" fill="none" stroke="${ratio > 0 ? "#10b981" : "#cbd5e1"}" stroke-width="3.2"
+        stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" stroke-linecap="round"/>
+    </svg>`;
   }
 
-  // ==================== HEADER & PAGES ====================
   function updateHeader() {
-    const xp = calcTotalXp();
+    const xp = calcXp();
     document.getElementById("header-xp").textContent = `${xp} XP`;
-    renderHallOfFame(xp);
+    renderHall(xp);
   }
 
+  // ==================== NAVIGATION & SWITCHES ====================
   document.querySelectorAll(".top-tab").forEach(btn => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".top-tab").forEach(b => b.classList.remove("active"));
@@ -88,23 +122,37 @@
     });
   });
 
-  document.querySelectorAll(".track-btn").forEach(btn => {
+  document.querySelectorAll(".lang-btn").forEach(btn => {
     btn.addEventListener("click", () => {
-      activeTrack = btn.dataset.track;
-      document.querySelectorAll(".track-btn").forEach(b => b.classList.remove("active"));
+      lang = btn.dataset.lang;
+      document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
-      if (openTask) renderTaskView(openTask);
+      applyStaticI18n();
+      renderSidebar();
+      renderModuleMap();
+      renderDoctor();
+      updateHeader();
+      if (openTask) renderOpenTask();
     });
   });
 
-  // ==================== SIDEBAR MODULES ====================
+  document.querySelectorAll(".track-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      track = btn.dataset.track;
+      document.querySelectorAll(".track-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (openTask) renderOpenTask();
+    });
+  });
+
+  // ==================== SIDEBAR & MODULE MAP ====================
   function renderSidebar() {
     const list = document.getElementById("modules-list");
     list.innerHTML = "";
     modules.forEach((m, idx) => {
       const btn = document.createElement("button");
       btn.className = "mod-btn" + (idx === activeModuleIdx ? " active" : "");
-      btn.innerHTML = `${makeRingSvg(getModuleProgress(m))}<span>${m.number}. ${m.title}</span>`;
+      btn.innerHTML = `${makeRingSvg(getModuleProgress(m))}<span>${m.number}. ${t(m.title)}</span>`;
       btn.addEventListener("click", () => {
         activeModuleIdx = idx;
         closeTask();
@@ -115,7 +163,6 @@
     });
   }
 
-  // ==================== MODULE MAP (CIRCULAR NODES) ====================
   function iconSymbol(task) {
     if (isTaskDone(task)) return "✓";
     if (task.icon === "doc") return "📄";
@@ -126,55 +173,49 @@
 
   function renderModuleMap() {
     const mod = modules[activeModuleIdx];
-    if (!mod) return;
-    document.getElementById("mod-title").textContent = `${mod.number}. ${mod.title}`;
-    document.getElementById("mod-subtitle").textContent = mod.subtitle;
+    document.getElementById("mod-title").textContent = `${mod.number}. ${t(mod.title)}`;
+    document.getElementById("mod-subtitle").textContent = t(mod.subtitle);
 
-    let allCount = 0, todoCount = 0;
-    mod.lessons.forEach(l => l.tasks.forEach(t => {
-      allCount++;
-      if (!isTaskDone(t)) todoCount++;
-    }));
-    document.getElementById("cnt-all").textContent = allCount;
-    document.getElementById("cnt-todo").textContent = todoCount;
+    let allC = 0, todoC = 0;
+    mod.lessons.forEach(l => l.tasks.forEach(tk => { allC++; if (!isTaskDone(tk)) todoC++; }));
+    document.getElementById("cnt-all").textContent = allC;
+    document.getElementById("cnt-todo").textContent = todoC;
 
-    const container = document.getElementById("lessons-container");
-    container.innerHTML = "";
-
+    const wrap = document.getElementById("lessons-container");
+    wrap.innerHTML = "";
     mod.lessons.forEach(lesson => {
-      const visibleTasks = lesson.tasks.filter(t => activeFilter === "all" || !isTaskDone(t));
-      if (!visibleTasks.length) return;
-
-      const group = document.createElement("div");
-      group.className = "lesson-group";
-      group.innerHTML = `<div class="lesson-group-title">${lesson.label}</div>`;
+      const visible = lesson.tasks.filter(tk => activeFilter === "all" || !isTaskDone(tk));
+      if (!visible.length) return;
+      const g = document.createElement("div");
+      g.className = "lesson-group";
+      g.innerHTML = `<div class="lesson-group-title">${t(lesson.label)}</div>`;
       const grid = document.createElement("div");
       grid.className = "task-nodes-grid";
 
-      visibleTasks.forEach(task => {
-        const sc = getTaskScore(task);
-        const done = isTaskDone(task);
+      visible.forEach(tk => {
+        const done = isTaskDone(tk);
         const node = document.createElement("button");
         node.className = "task-node";
-        const extraCls = done ? " done" : (task.kind === "bonus" || task.icon === "star" ? " bonus-style" : "");
+        const cls = done ? " done" : (tk.kind === "bonus" || tk.icon === "star" ? " bonus-style" : "");
         node.innerHTML = `
           <div class="node-circle-wrap">
-            <div class="node-circle${extraCls}">${iconSymbol(task)}</div>
-            <span class="node-counter">${sc}/${task.total}</span>
+            <div class="node-circle${cls}">${iconSymbol(tk)}</div>
+            <span class="node-counter">${getTaskScore(tk)}/${tk.stages.length}</span>
           </div>
-          <div class="node-title">${task.title}</div>
+          <div class="node-title">${t(tk.title)}</div>
         `;
-        node.addEventListener("click", () => openTaskView(task));
+        node.addEventListener("click", () => {
+          openTask = tk;
+          activeStageIdx = 0;
+          document.getElementById("module-map-view").classList.add("hidden");
+          document.getElementById("task-detail-view").classList.remove("hidden");
+          renderOpenTask();
+        });
         grid.appendChild(node);
       });
-
-      group.appendChild(grid);
-      container.appendChild(group);
+      g.appendChild(grid);
+      wrap.appendChild(g);
     });
-
-    if (!container.children.length) {
-      container.innerHTML = `<p class="muted">🎉 Все задания этого модуля решены! Переходи к следующему модулю слева.</p>`;
-    }
   }
 
   document.querySelectorAll(".filter-tab").forEach(btn => {
@@ -186,274 +227,415 @@
     });
   });
 
-  // ==================== TASK DETAIL VIEW ====================
-  function openTaskView(task) {
-    openTask = task;
-    document.getElementById("module-map-view").classList.add("hidden");
-    document.getElementById("task-detail-view").classList.remove("hidden");
-    renderTaskView(task);
-  }
-
   function closeTask() {
     openTask = null;
     document.getElementById("task-detail-view").classList.add("hidden");
     document.getElementById("module-map-view").classList.remove("hidden");
   }
-
   document.getElementById("btn-back-module").addEventListener("click", () => {
-    closeTask();
-    renderSidebar();
-    renderModuleMap();
+    closeTask(); renderSidebar(); renderModuleMap();
   });
 
-  function updateScoreChip(task) {
-    document.getElementById("task-score-chip").textContent = `${getTaskScore(task)}/${task.total}`;
+  // ==================== STAGE RENDERER (ALL 7 MECHANICS!) ====================
+  function renderStageDots() {
+    const wrap = document.getElementById("stage-dots");
+    wrap.innerHTML = "";
+    openTask.stages.forEach((st, idx) => {
+      const d = document.createElement("button");
+      d.className = "stage-dot" + (idx === activeStageIdx ? " active" : "") + (isStageSolved(openTask, idx) ? " solved" : "");
+      d.textContent = isStageSolved(openTask, idx) && idx !== activeStageIdx ? "✓" : (st.badge || (idx + 1));
+      d.addEventListener("click", () => { activeStageIdx = idx; renderOpenTask(); });
+      wrap.appendChild(d);
+    });
+    document.getElementById("task-score-chip").textContent = `${getTaskScore(openTask)}/${openTask.stages.length}`;
   }
 
-  function setTaskProgress(task, value) {
-    state.scores[task.id] = Math.max(state.scores[task.id] || 0, Math.min(task.total, value));
-    saveState();
-    updateScoreChip(task);
-    updateHeader();
-    renderSidebar();
-  }
+  function renderOpenTask() {
+    if (!openTask) return;
+    document.getElementById("task-title").textContent = t(openTask.title);
+    renderStageDots();
 
-  function buildAiPrompt(task, forAgy) {
-    const mod = modules[activeModuleIdx];
-    const trackText = activeTrack === "python"
-      ? "Я уже учил Python, помоги связать это с C++ для Arduino."
-      : "Я учил Scratch, объясняй через цветные блоки Tinkercad, а потом показывай код.";
-    const intro = forAgy
-      ? "Прочитай файл INSTRUKCIYA_DLYA_ANTIGRAVITY_BRATA.md и работай по нему.\n"
-      : "Привет! Я учусь электронике и Arduino (10–14 лет). Объясняй коротко и понятно на русском, при схемах указывай точные дырочки макетки и помни про разрыв шины питания на макетке между 25 и 30 столбцом.\n";
-    return `${intro}${trackText}\nМодуль: ${mod.title}\nЗадание: ${task.title}\n\nПомоги мне разобраться или проверить мою схему (прикрепляю скрин/фото): `;
-  }
-
-  function renderTaskView(task) {
-    document.getElementById("task-title").textContent = task.title;
-    updateScoreChip(task);
-    const body = document.getElementById("task-body");
+    const mount = document.getElementById("stage-mount");
     const toast = document.getElementById("task-toast");
     toast.textContent = "";
-    body.innerHTML = "";
+    mount.innerHTML = "";
 
-    const completeBtn = document.getElementById("btn-complete-task");
-    completeBtn.style.display = (task.kind === "quiz" || task.contentType === "checklist-lesson") ? "none" : "inline-flex";
-    completeBtn.textContent = isTaskDone(task) ? "Задание выполнено ✓ (Вернуться)" : "Завершить задание ✓";
-    completeBtn.onclick = () => {
-      setTaskProgress(task, task.total);
-      closeTask();
-      renderSidebar();
-      renderModuleMap();
+    const st = openTask.stages[activeStageIdx];
+    const nextBtn = document.getElementById("btn-next-stage");
+    const isLast = activeStageIdx >= openTask.stages.length - 1;
+    nextBtn.textContent = isLast ? ui("finish_task") : ui("next_stage");
+    nextBtn.onclick = () => {
+      if (st.type === "slides" || st.type === "circuit") markStageSolved(openTask, activeStageIdx);
+      if (!isLast) { activeStageIdx++; renderOpenTask(); }
+      else { closeTask(); renderSidebar(); renderModuleMap(); }
     };
 
-    // 1. 6W Theory
-    if (task.contentType === "six-w") {
-      body.innerHTML = `
-        <div class="sixw-grid">
-          ${task.sixW.map(c => `
-            <div class="sixw-card" style="border-top-color:${c.color}">
-              <div class="sixw-q" style="color:${c.color}">${c.q}</div>
-              <h4>${c.title}</h4>
-              <p>${c.text}</p>
+    // 1. SLIDES
+    if (st.type === "slides") {
+      let sIdx = 0;
+      const drawSlide = () => {
+        const s = st.slides[sIdx];
+        if (sIdx === st.slides.length - 1) markStageSolved(openTask, activeStageIdx);
+        renderStageDots();
+        mount.innerHTML = `
+          <div class="slide-card">
+            <div>
+              <span class="slide-tag" style="background:${s.color}">${s.tag}</span>
+              <h3 class="slide-title">${t(s.title)}</h3>
+              <ul class="slide-bullets">${t(s.bullets).map(b => `<li>${b}</li>`).join("")}</ul>
+              <div class="slide-callout">💡 ${t(s.callout)}</div>
             </div>
-          `).join("")}
-        </div>
-        <h3>🚀 Почему этот курс идеален после Scratch, Python и ГеймДизайна?</h3>
-        <div class="bridges-grid">
-          ${task.bridges.map(b => `
-            <div class="bridge-card">
-              <div style="font-size:1.5rem">${b.icon}</div>
-              <h4>${b.title}</h4>
-              <p>${b.text}</p>
+            <div class="slide-nav">
+              <button class="btn btn-outline" id="sl-prev" ${sIdx === 0 ? "disabled" : ""}>←</button>
+              <div class="slide-pips">${st.slides.map((_, i) => `<span class="slide-pip ${i === sIdx ? "active" : ""}" data-i="${i}"></span>`).join("")}</div>
+              <button class="btn btn-primary" id="sl-next">${sIdx === st.slides.length - 1 ? "✓" : "→"}</button>
             </div>
-          `).join("")}
-        </div>
-      `;
-    }
-
-    // 2. Controllers
-    else if (task.contentType === "controllers") {
-      body.innerHTML = `
-        <div class="ctrl-grid">
-          ${task.controllers.map(c => `
-            <div class="ctrl-card" style="border-left-color:${c.color}">
-              <span class="ctrl-tag">${c.tag}</span>
-              <h4 style="margin:4px 0">${c.name}</h4>
-              <div style="font-size:0.82rem;font-weight:700;color:#475569;margin-bottom:6px;">${c.pins}</div>
-              <p style="margin:0;font-size:0.88rem;color:#334155;">${c.bestFor}</p>
-            </div>
-          `).join("")}
-        </div>
-        <div class="hint-bar" style="margin-top:16px;">💡 ${task.comparisonNote}</div>
-      `;
-    }
-
-    // 3. Checklist bonus lesson
-    else if (task.contentType === "checklist-lesson") {
-      body.innerHTML = `<p class="muted" style="margin-bottom:14px;">${task.intro}</p>`;
-      const checkedSet = new Set();
-      const prevScore = getTaskScore(task);
-      task.items.forEach((it, idx) => {
-        const lbl = document.createElement("label");
-        lbl.className = "safety-rule-card";
-        const isChecked = idx < prevScore;
-        if (isChecked) checkedSet.add(idx);
-        lbl.innerHTML = `
-          <input type="checkbox" ${isChecked ? "checked" : ""} />
-          <div><strong>${it.title}</strong><div class="muted" style="font-size:0.86rem;">${it.desc}</div></div>
+          </div>
         `;
-        lbl.querySelector("input").addEventListener("change", (e) => {
-          if (e.target.checked) checkedSet.add(idx); else checkedSet.delete(idx);
-          setTaskProgress(task, checkedSet.size);
-          if (checkedSet.size === task.total) {
-            toast.textContent = "🛡️ Отлично! Все 5 правил безопасности пройдены (+80 XP)!";
+        mount.querySelector("#sl-prev").onclick = () => { if (sIdx > 0) { sIdx--; drawSlide(); } };
+        mount.querySelector("#sl-next").onclick = () => {
+          if (sIdx < st.slides.length - 1) { sIdx++; drawSlide(); }
+          else { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = "✅ Слайд-урок пройден!"; }
+        };
+        mount.querySelectorAll(".slide-pip").forEach(p => p.onclick = () => { sIdx = +p.dataset.i; drawSlide(); });
+      };
+      drawSlide();
+    }
+
+    // 2. INTERACTIVE ARDUINO UNO ANATOMY
+    else if (st.type === "anatomy") {
+      const ZONES = [
+        { id: "usb", x: 14, y: 46, w: 62, h: 48, title: "USB-порт (Type-B)", ru: "Через него плата получает 5V питания и принимает твой код с компьютера. Выдёргивай кабель именно отсюда!", uk: "Через нього плата отримує 5V живлення і приймає твій код з комп'ютера. Витягуй кабель саме звідси!" },
+        { id: "reset", x: 74, y: 20, w: 28, h: 28, title: "Кнопка RESET", ru: "Перезапускает программу с самого начала (строчка setup()), не стирая код.", uk: "Перезапускає програму спочатку (setup()), не стираючи код." },
+        { id: "dig", x: 146, y: 14, w: 256, h: 32, title: "Цифровые пины D0–D13 (и ~PWM)", ru: "Главные «руки» Arduino! Подают 5V (HIGH) или 0V (LOW) и читают кнопки. Пины с волной ~ (3,5,6,9,10,11) умеют плавно менять яркость! D0 и D1 не трогаем (там USB).", uk: "Головні «руки» Arduino! Подають 5V (HIGH) або 0V (LOW) і читають кнопки. Піни з хвилею ~ (3,5,6,9,10,11) змінюють яскравість плавно! D0 і D1 не чіпаємо." },
+        { id: "mcu", x: 196, y: 122, w: 170, h: 44, title: "Микроконтроллер ATmega328P", ru: "Настоящий «мозг» платы! Внутри хранится твоя программа (32 КБ памяти) и выполняется 16 миллионов операций в секунду!", uk: "Справжній «мозок» плати! Всередині зберігається твоя програма (32 КБ) і виконується 16 млн операцій за секунду!" },
+        { id: "pwr", x: 178, y: 178, w: 102, h: 30, title: "Питание: 5V, 3.3V, GND, Vin", ru: "5V — главный плюс для датчиков и экрана. GND — общий минус (земля, на плате их 3 шт., все соединены внутри!). Никогда не замыкай 5V напрямую на GND!", uk: "5V — головний плюс для датчиків та екрана. GND — спільний мінус (земля, їх 3 шт., усі з'єднані всередині!). Ніколи не замикай 5V на GND!" },
+        { id: "ana", x: 294, y: 178, w: 112, h: 30, title: "Аналоговые входы A0–A5", ru: "Читают плавные сигналы датчиков от 0 до 1023 (фоторезистор, потенциометр, звук). А A4 и A5 также работают для связи двух Arduino (I2C)!", uk: "Читають плавні сигнали датчиків від 0 до 1023 (фоторезистор, потенціометр, звук). А A4 і A5 також з'єднують дві Arduino (I2C)!" }
+      ];
+      const visited = new Set();
+      mount.innerHTML = `
+        <p class="muted" style="margin-bottom:12px;">${t(st.intro)}</p>
+        <div class="anatomy-grid">
+          <svg viewBox="0 0 430 225" style="width:100%;background:#f8fafc;border:1px solid #cbd5e1;border-radius:14px;">
+            <rect x="64" y="14" width="350" height="196" rx="10" fill="#02779e" stroke="#015a78" stroke-width="2"/>
+            <rect x="18" y="50" width="54" height="40" rx="4" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+            <text x="45" y="75" text-anchor="middle" font-size="12" font-weight="800" fill="#1e293b">USB</text>
+            <rect x="76" y="22" width="22" height="22" rx="4" fill="#e2e8f0"/><circle cx="87" cy="33" r="6" fill="#dc2626"/>
+            <rect x="150" y="18" width="248" height="22" rx="3" fill="#0f172a"/>
+            <text x="274" y="33" text-anchor="middle" font-size="11" font-weight="700" fill="#bae6fd">GND 13 12 ~11 ~10 ~9 8 | 7 ~6 ~5 4 ~3 2 1 0</text>
+            <text x="240" y="92" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">ARDUINO UNO R3</text>
+            <rect x="200" y="126" width="162" height="36" rx="4" fill="#1e293b"/>
+            <text x="281" y="148" text-anchor="middle" font-size="12" font-weight="700" fill="#94a3b8">ATmega328P</text>
+            <rect x="182" y="182" width="94" height="22" rx="3" fill="#0f172a"/>
+            <text x="229" y="197" text-anchor="middle" font-size="11" font-weight="700" fill="#fca5a5">3.3V 5V GND Vin</text>
+            <rect x="298" y="182" width="104" height="22" rx="3" fill="#0f172a"/>
+            <text x="350" y="197" text-anchor="middle" font-size="11" font-weight="700" fill="#fde047">A0 A1 A2 A3 A4 A5</text>
+            ${ZONES.map(z => `<rect class="hotspot" data-zid="${z.id}" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="6" fill="#facc15" fill-opacity="0.22" stroke="#facc15" stroke-width="2" stroke-dasharray="4 3"/>`).join("")}
+          </svg>
+          <div class="anatomy-info" id="ana-box">
+            <span class="anatomy-chip">Изучено: 0 / ${ZONES.length}</span>
+            <h3 style="margin:6px 0;">Кликни на любую жёлтую зону на плате!</h3>
+            <p class="muted">Узнай, за что отвечает каждый разъём Arduino Uno R3.</p>
+          </div>
+        </div>
+      `;
+      mount.querySelectorAll(".hotspot").forEach(hs => {
+        hs.addEventListener("click", () => {
+          const z = ZONES.find(x => x.id === hs.dataset.zid);
+          visited.add(z.id);
+          hs.setAttribute("stroke", "#22c55e");
+          hs.setAttribute("fill", "#22c55e");
+          mount.querySelector("#ana-box").innerHTML = `
+            <span class="anatomy-chip">Изучено: ${visited.size} / ${ZONES.length}</span>
+            <h3 style="margin:6px 0;">${z.title}</h3>
+            <p style="margin:0;font-size:0.95rem;">${z[lang]}</p>
+          `;
+          if (visited.size >= 5) {
+            markStageSolved(openTask, activeStageIdx);
+            renderStageDots();
+            toast.textContent = "🎉 Отлично! Ты разобрался с анатомией Arduino Uno!";
           }
         });
-        body.appendChild(lbl);
       });
     }
 
-    // 4. Circuit Practice (Tinkercad SVG)
-    else if (task.contentType === "circuit") {
-      const ld = task.lessonData;
-      body.innerHTML = `
-        <ul class="parts-list">${ld.parts.map(p => `<li>🧰 ${p}</li>`).join("")}</ul>
-        <div class="step-pills" id="td-steps"></div>
-        <div class="schematic-wrap" id="td-svg-mount"></div>
-        <div class="hint-bar" id="td-hint">Наводи мышкой (или кликай) на любой провод или деталь — покажу точную дырочку!</div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Откуда</th><th>Куда</th><th>Провод</th><th>Заметка</th></tr></thead>
-            <tbody>${ld.pinTable.map(r => `<tr><td><strong>${r.from}</strong></td><td>${r.to}</td><td>${r.wire}</td><td>${r.note}</td></tr>`).join("")}</tbody>
-          </table>
-        </div>
-      `;
-      const hintEl = body.querySelector("#td-hint");
-      const ctrl = window.renderTinkercadSchematic(
-        body.querySelector("#td-svg-mount"),
-        ld,
-        (txt) => { hintEl.textContent = "💡 " + txt; }
-      );
-      const sw = body.querySelector("#td-steps");
-      const allBtn = document.createElement("button");
-      allBtn.className = "step-pill active";
-      allBtn.textContent = "Все шаги";
-      const btns = [allBtn];
-      allBtn.addEventListener("click", () => {
-        btns.forEach(b => b.classList.remove("active"));
-        allBtn.classList.add("active");
-        ctrl.setStep(0);
-      });
-      sw.appendChild(allBtn);
-      ld.steps.forEach(st => {
-        const b = document.createElement("button");
-        b.className = "step-pill";
-        b.textContent = st.label;
-        b.addEventListener("click", () => {
-          btns.forEach(x => x.classList.remove("active"));
-          b.classList.add("active");
-          ctrl.setStep(st.id);
-        });
-        btns.push(b);
-        sw.appendChild(b);
-      });
-    }
+    // 3. MATCH PAIRS
+    else if (st.type === "match") {
+      const shuffledRight = st.pairs.map((p, i) => ({ text: p.right, origIdx: i })).sort(() => Math.random() - 0.5);
+      let selLeft = null;
+      const assignments = {}; // leftIdx -> origRightIdx
 
-    // 5. Code Bridge (Scratch Blocks OR Python -> Arduino C++)
-    else if (task.contentType === "code-bridge") {
-      const isPy = activeTrack === "python";
-      const headerNote = isPy
-        ? "Режим <strong>🐍 Python → C++</strong>: посмотри, как знакомые команды Python выглядят в Arduino C++!"
-        : "Режим <strong>🧩 Scratch / Блоки</strong>: сначала собери цветные блоки в Tinkercad, потом переключи на <strong>Blocks + Text</strong>!";
-      body.innerHTML = `
-        <div class="hint-bar" style="margin-bottom:14px;">${headerNote}</div>
-        ${task.blocks.map(b => `
-          <div class="code-compare-row">
-            <div class="left-pill" style="background:${isPy ? "#0f172a" : b.color};font-family:${isPy ? "Consolas,monospace" : "inherit"}">
-              ${isPy ? b.py : b.scratch}
-            </div>
-            <div style="font-weight:800;text-align:center;color:#64748b;">➜</div>
-            <div class="code-pill">${b.cpp}</div>
-            <div class="block-exp">${b.explain}</div>
+      const drawMatch = () => {
+        mount.innerHTML = `
+          <p style="font-weight:700;margin:0 0 12px;">${t(st.prompt)}</p>
+          <div class="match-grid">
+            <div class="match-col" id="m-left"></div>
+            <div class="match-col" id="m-right"></div>
           </div>
-        `).join("")}
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;flex-wrap:wrap;gap:8px;">
-          <strong>💻 Полный код для Arduino IDE / Tinkercad (Text):</strong>
-          <button class="btn btn-outline" id="btn-copy-sketch">📋 Скопировать код</button>
+          <div style="margin-top:14px;display:flex;gap:10px;">
+            <button class="btn btn-primary" id="m-check">${ui("check_btn")}</button>
+            <button class="btn btn-outline" id="m-reset">${ui("reset_btn")}</button>
+          </div>
+        `;
+        const colL = mount.querySelector("#m-left");
+        const colR = mount.querySelector("#m-right");
+
+        st.pairs.forEach((p, lIdx) => {
+          const b = document.createElement("button");
+          b.className = "match-item" + (selLeft === lIdx ? " selected" : "") + (assignments[lIdx] !== undefined ? " paired" : "");
+          b.innerHTML = `<span class="pair-badge">${lIdx + 1}</span>${t(p.left)}`;
+          b.onclick = () => { selLeft = lIdx; drawMatch(); };
+          colL.appendChild(b);
+        });
+
+        shuffledRight.forEach(item => {
+          const pairedLeft = Object.keys(assignments).find(k => assignments[k] === item.origIdx);
+          const b = document.createElement("button");
+          b.className = "match-item" + (pairedLeft !== undefined ? " paired" : "");
+          b.innerHTML = (pairedLeft !== undefined ? `<span class="pair-badge">${+pairedLeft + 1}</span>` : "") + item.text;
+          b.onclick = () => {
+            if (selLeft === null) { toast.textContent = "Сначала выбери описание слева!"; return; }
+            Object.keys(assignments).forEach(k => { if (assignments[k] === item.origIdx) delete assignments[k]; });
+            assignments[selLeft] = item.origIdx;
+            selLeft = null;
+            drawMatch();
+          };
+          colR.appendChild(b);
+        });
+
+        mount.querySelector("#m-reset").onclick = () => { Object.keys(assignments).forEach(k => delete assignments[k]); selLeft = null; drawMatch(); };
+        mount.querySelector("#m-check").onclick = () => {
+          let okCount = 0;
+          st.pairs.forEach((_, i) => { if (assignments[i] === i) okCount++; });
+          if (okCount === st.pairs.length) {
+            markStageSolved(openTask, activeStageIdx);
+            renderStageDots();
+            toast.textContent = `🏆 Все ${okCount}/${st.pairs.length} пар соединены идеально!`;
+            mount.querySelectorAll(".match-item").forEach(x => x.classList.add("correct"));
+          } else {
+            toast.textContent = `Совпало ${okCount} из ${st.pairs.length}. Проверь пары и попробуй снова!`;
+          }
+        };
+      };
+      drawMatch();
+    }
+
+    // 4. MULTI-SELECT WITH TRAPS
+    else if (st.type === "multi_trap") {
+      mount.innerHTML = `
+        <p style="font-weight:700;margin:0 0 10px;">${t(st.prompt)}</p>
+        <div class="trap-list">
+          ${st.items.map((it, i) => `<label class="trap-row" data-i="${i}"><input type="checkbox"/> <span>${t(it.text)}</span></label>`).join("")}
         </div>
-        <pre><code></code></pre>
+        <button class="btn btn-primary" id="trap-check">${ui("check_btn")}</button>
       `;
-      body.querySelector("code").textContent = task.arduinoCode;
-      body.querySelector("#btn-copy-sketch").onclick = async (e) => {
-        await navigator.clipboard.writeText(task.arduinoCode);
-        e.target.textContent = "✅ Скопировано!";
-        setTimeout(() => { e.target.textContent = "📋 Скопировать код"; }, 1600);
+      mount.querySelector("#trap-check").onclick = () => {
+        let allRight = true;
+        mount.querySelectorAll(".trap-row").forEach((row, i) => {
+          const checked = row.querySelector("input").checked;
+          const expected = st.items[i].ok;
+          row.classList.remove("ok", "bad");
+          if (checked === expected) {
+            if (checked) row.classList.add("ok");
+          } else {
+            allRight = false;
+            row.classList.add("bad");
+          }
+        });
+        if (allRight) {
+          markStageSolved(openTask, activeStageIdx);
+          renderStageDots();
+          toast.textContent = "🎯 Идеально! Ни на одну ловушку не попался!";
+        } else {
+          toast.textContent = "Посмотри на красные строчки — где-то спряталась ловушка или пропущен верный вариант!";
+        }
       };
     }
 
-    // 6. Multi-question Quiz
-    else if (task.kind === "quiz") {
-      const solved = new Set();
-      task.questions.forEach((qObj, qIdx) => {
-        const box = document.createElement("div");
-        box.className = "quiz-item";
-        box.innerHTML = `<h4>${qIdx + 1}. ${qObj.q}</h4><div class="quiz-opts"></div><div class="quiz-exp"></div>`;
-        const optsEl = box.querySelector(".quiz-opts");
-        const expEl = box.querySelector(".quiz-exp");
+    // 5. CODE FIX IDE
+    else if (st.type === "code_fix") {
+      mount.innerHTML = `
+        <div class="ide-split">
+          <div>
+            <textarea class="code-editor" id="ide-code" spellcheck="false"></textarea>
+            <div style="margin-top:10px;display:flex;gap:8px;">
+              <button class="btn btn-primary" id="ide-run">${ui("check_btn")}</button>
+              <button class="btn btn-outline" id="ide-reset">${ui("reset_btn")}</button>
+            </div>
+          </div>
+          <div class="ide-panel">
+            <h4 style="margin:0 0 8px;">${t(st.title)}</h4>
+            <p style="margin:0 0 10px;font-size:0.9rem;">${t(st.desc)}</p>
+            ${st.hints.map(h => `<details class="ide-hint"><summary>💡 ${t(h.title)}</summary><code>${h.body}</code></details>`).join("")}
+          </div>
+        </div>
+      `;
+      const ed = mount.querySelector("#ide-code");
+      ed.value = st.starterCode;
+      mount.querySelector("#ide-reset").onclick = () => { ed.value = st.starterCode; };
+      mount.querySelector("#ide-run").onclick = () => {
+        const norm = ed.value.replace(/\s+/g, " ");
+        const missing = st.mustContain.filter(req => !norm.includes(req.replace(/\s+/g, " ")));
+        if (missing.length === 0) {
+          markStageSolved(openTask, activeStageIdx);
+          renderStageDots();
+          toast.textContent = "🎉 Код принят! Всё написано верно — можно копировать в Tinkercad и Arduino IDE!";
+        } else {
+          toast.textContent = "Чего-то не хватает в коде! Загляни в подсказки справа 💡";
+        }
+      };
+    }
 
-        qObj.options.forEach((optText, oIdx) => {
-          const ob = document.createElement("button");
-          ob.className = "quiz-opt";
-          ob.textContent = optText;
-          ob.addEventListener("click", () => {
-            optsEl.querySelectorAll(".quiz-opt").forEach(x => x.classList.remove("correct", "wrong"));
-            if (oIdx === qObj.correct) {
-              ob.classList.add("correct");
-              expEl.textContent = "✅ " + qObj.explain;
-              solved.add(qIdx);
-              setTaskProgress(task, solved.size);
-              if (solved.size === task.total) {
-                toast.textContent = `🏆 Тест сдан на пять (${task.total}/${task.total})! +${task.xp} XP!`;
-              }
-            } else {
-              ob.classList.add("wrong");
-              expEl.textContent = "Попробуй ещё раз — подумай внимательно 😉";
-            }
-          });
-          optsEl.appendChild(ob);
-        });
-        body.appendChild(box);
+    // 6. CIRCUIT (TINKERCAD SVG)
+    else if (st.type === "circuit") {
+      const ld = st.lessonData;
+      mount.innerHTML = `
+        <ul class="parts-list">${ld.parts.map(p => `<li>🧰 ${p}</li>`).join("")}</ul>
+        <div class="step-pills" id="td-steps"></div>
+        <div class="schematic-wrap" id="td-svg-mount"></div>
+        <div class="hint-bar" id="td-hint">Наводи мышкой на любой провод или деталь — покажу точную дырочку!</div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Откуда</th><th>Куда</th><th>Провод</th><th>Заметка</th></tr></thead>
+          <tbody>${ld.pinTable.map(r => `<tr><td><strong>${r.from}</strong></td><td>${r.to}</td><td>${r.wire}</td><td>${r.note}</td></tr>`).join("")}</tbody></table>
+        </div>
+      `;
+      const hintEl = mount.querySelector("#td-hint");
+      const ctrl = window.renderTinkercadSchematic(mount.querySelector("#td-svg-mount"), ld, txt => { hintEl.textContent = "💡 " + txt; });
+      const sw = mount.querySelector("#td-steps");
+      const allBtn = document.createElement("button");
+      allBtn.className = "step-pill active"; allBtn.textContent = "Все шаги";
+      const btns = [allBtn];
+      allBtn.onclick = () => { btns.forEach(b => b.classList.remove("active")); allBtn.classList.add("active"); ctrl.setStep(0); };
+      sw.appendChild(allBtn);
+      ld.steps.forEach(s => {
+        const b = document.createElement("button");
+        b.className = "step-pill"; b.textContent = s.label;
+        b.onclick = () => { btns.forEach(x => x.classList.remove("active")); b.classList.add("active"); ctrl.setStep(s.id); };
+        btns.push(b); sw.appendChild(b);
+      });
+    }
+
+    // 7. CHECKLIST / SINGLE QUIZ
+    else if (st.type === "checklist") {
+      mount.innerHTML = `<p class="muted" style="margin-bottom:12px;">${t(st.intro)}</p>`;
+      const ch = new Set();
+      st.items.forEach((it, idx) => {
+        const lbl = document.createElement("label");
+        lbl.className = "safety-rule-card";
+        lbl.innerHTML = `<input type="checkbox"/><div><strong>${t(it.title)}</strong><div class="muted" style="font-size:0.86rem;">${t(it.desc)}</div></div>`;
+        lbl.querySelector("input").onchange = (e) => {
+          if (e.target.checked) ch.add(idx); else ch.delete(idx);
+          if (ch.size === st.items.length) {
+            markStageSolved(openTask, activeStageIdx);
+            renderStageDots();
+            toast.textContent = "🛡️ Отлично! Все 5 правил безопасности пройдены!";
+          }
+        };
+        mount.appendChild(lbl);
+      });
+    } else if (st.type === "quiz_single") {
+      mount.innerHTML = `<h3 style="margin:0 0 12px;">${t(st.q)}</h3><div class="quiz-opts" id="qs-opts"></div><div class="quiz-exp" id="qs-exp"></div>`;
+      const ow = mount.querySelector("#qs-opts");
+      t(st.options).forEach((txt, i) => {
+        const b = document.createElement("button");
+        b.className = "quiz-opt"; b.textContent = txt;
+        b.onclick = () => {
+          ow.querySelectorAll(".quiz-opt").forEach(x => x.classList.remove("correct", "wrong"));
+          if (i === st.correct) {
+            b.classList.add("correct");
+            mount.querySelector("#qs-exp").textContent = "✅ " + t(st.explain);
+            markStageSolved(openTask, activeStageIdx);
+            renderStageDots();
+          } else {
+            b.classList.add("wrong");
+            mount.querySelector("#qs-exp").textContent = "Подумай ещё раз 😉";
+          }
+        };
+        ow.appendChild(b);
       });
     }
 
     // AI Help Buttons
+    const buildPrompt = (forAgy) => {
+      const mod = modules[activeModuleIdx];
+      const prefix = forAgy
+        ? "Прочитай файл INSTRUKCIYA_DLYA_ANTIGRAVITY_BRATA.md и работай строго по нему.\n"
+        : `Привет! Я учусь Arduino (${track === "python" ? "после Python" : "после Scratch/блоков"}). Язык: ${lang === "uk" ? "украинский" : "русский"}. Объясняй просто, как в Tinkercad!\n`;
+      return `${prefix}Модуль: ${t(mod.title)}\nЗадание: ${t(openTask.title)}\nПомоги разобраться или проверить схему: `;
+    };
     document.getElementById("task-ask-gemini").onclick = async () => {
-      try { await navigator.clipboard.writeText(buildAiPrompt(task, false)); } catch {}
-      toast.textContent = "✅ Вопрос скопирован! Открываю бесплатный Google Gemini — нажми Ctrl+V.";
+      try { await navigator.clipboard.writeText(buildPrompt(false)); } catch {}
+      toast.textContent = "✅ Вопрос скопирован! Открываю Google Gemini — нажми Ctrl+V.";
       window.open("https://gemini.google.com/app", "_blank", "noopener");
     };
     document.getElementById("task-copy-agy").onclick = async () => {
-      try { await navigator.clipboard.writeText(buildAiPrompt(task, true)); } catch {}
-      toast.textContent = "✅ Вопрос для Antigravity скопирован в буфер (Ctrl+V)!";
+      try { await navigator.clipboard.writeText(buildPrompt(true)); } catch {}
+      toast.textContent = "✅ Вопрос для Antigravity скопирован в буфер!";
     };
   }
 
+  // ==================== ЛАБОРАТОРИЯ: ДОКТОР СХЕМ ====================
+  function renderDoctor() {
+    const pills = document.getElementById("doctor-pills");
+    pills.innerHTML = "";
+    bugs.forEach((b, i) => {
+      const btn = document.createElement("button");
+      const solved = !!state.bugs[b.id];
+      btn.className = "step-pill" + (i === activeBugIdx ? " active" : "");
+      btn.textContent = `${solved ? "✅ " : "🩺 "}Кейс ${i + 1}`;
+      btn.onclick = () => { activeBugIdx = i; renderDoctor(); };
+      pills.appendChild(btn);
+    });
+
+    const bug = bugs[activeBugIdx];
+    document.getElementById("doctor-case-title").textContent = t(bug.title);
+    const hint = document.getElementById("doctor-hover-hint");
+    hint.textContent = lang === "uk" ? "Наводь на дроти й деталі, щоб знайти помилку!" : "Наводи на провода и детали, чтобы найти ошибку!";
+    window.renderTinkercadSchematic(document.getElementById("doctor-svg-mount"), { title: t(bug.title), schematic: bug.schematic }, txt => {
+      hint.textContent = "🔍 " + txt;
+    });
+
+    const opts = document.getElementById("doctor-opts");
+    const fb = document.getElementById("doctor-fb");
+    opts.innerHTML = "";
+    fb.textContent = state.bugs[bug.id] ? "✅ " + t(bug.fix) : "";
+
+    t(bug.options).forEach((optTxt, i) => {
+      const ob = document.createElement("button");
+      ob.className = "quiz-opt";
+      ob.textContent = optTxt;
+      ob.onclick = () => {
+        opts.querySelectorAll(".quiz-opt").forEach(x => x.classList.remove("correct", "wrong"));
+        if (i === bug.correct) {
+          ob.classList.add("correct");
+          fb.textContent = "🎉 " + t(bug.fix);
+          state.bugs[bug.id] = true;
+          saveState();
+          updateHeader();
+          renderDoctor();
+        } else {
+          ob.classList.add("wrong");
+          fb.textContent = lang === "uk" ? "Не зовсім! Придивись до дротів та резисторів на схемі 👀" : "Не совсем! Присмотрись к проводам и резисторам на схеме 👀";
+        }
+      };
+      opts.appendChild(ob);
+    });
+  }
+
   // ==================== ЗАЛ СЛАВЫ ====================
-  function renderHallOfFame(xp) {
-    let rank = "Новичок 🌱";
+  function renderHall(xp) {
+    let rank = lang === "uk" ? "Новачок 🌱" : "Новичок 🌱";
     if (xp >= 150) rank = "Знаток 6W 💡";
-    if (xp >= 400) rank = "Сборщик схем 🔧";
-    if (xp >= 700) rank = "Мастер Tinkercad ⚡";
-    if (xp >= 1000) rank = "Юный Инженер 🏆";
+    if (xp >= 350) rank = "Доктор схем 🩺";
+    if (xp >= 600) rank = "Юный Инженер 🏆";
     document.getElementById("hall-rank").textContent = `${rank} • ${xp} XP`;
 
+    const bugCount = Object.keys(state.bugs).length;
     const achs = [
-      { icon: "🧠", title: "Мастер 6W", desc: "Пройти модуль 1 «Знакомство с Arduino»", ok: getModuleProgress(modules[0]) >= 1 },
-      { icon: "🛡️", title: "Ничего не сгорит!", desc: "Отметить все 5 правил безопасности", ok: (state.scores["m1-safety-bonus"] || 0) >= 5 },
-      { icon: "🚦", title: "Повелитель светофора", desc: "Завершить модуль 2 «Светофор»", ok: getModuleProgress(modules[1]) >= 1 },
-      { icon: "🔔", title: "Мастер логики и звука", desc: "Завершить модуль 3 с кнопкой и пищалкой", ok: getModuleProgress(modules[2]) >= 1 },
-      { icon: "🌈", title: "Создатель умного света", desc: "Завершить модуль 4 с RGB HW-479", ok: getModuleProgress(modules[3]) >= 1 }
+      { icon: "🧠", title: "Мастер 6W", desc: "Завершить Модуль 1", ok: getModuleProgress(modules[0]) >= 1 },
+      { icon: "🩺", title: "Доктор схем", desc: "Найти все 4 ошибки в Лаборатории", ok: bugCount >= bugs.length },
+      { icon: "🚦", title: "Повелитель светофора", desc: "Завершить Модуль 2", ok: getModuleProgress(modules[1]) >= 1 },
+      { icon: "🌈", title: "Инженер датчиков", desc: "Завершить Модуль 3", ok: getModuleProgress(modules[2]) >= 1 }
     ];
     document.getElementById("achievements-grid").innerHTML = achs.map(a => `
       <div class="ach-card ${a.ok ? "unlocked" : ""}">
@@ -464,40 +646,30 @@
     `).join("");
   }
 
-  // ==================== ЛАБОРАТОРИЯ (ТРЕНАЖЁР + РЕЗИСТОРЫ) ====================
+  // ==================== ТРЕНАЖЁР МАКЕТКИ + РЕЗИСТОРЫ ====================
   function buildBreadboardTrainer() {
     const wrap = document.getElementById("breadboard-trainer");
     const hint = document.getElementById("trainer-hint");
     const NS = "http://www.w3.org/2000/svg";
     const cols = 34, step = 22, startX = 50, W = 820, H = 260;
-
     const svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.setAttribute("class", "tc-svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "tc-svg");
     wrap.appendChild(svg);
-
     const rect = (x, y, w, h, fill, stroke = "none", rx = 6) => {
       const r = document.createElementNS(NS, "rect");
       r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", w); r.setAttribute("height", h);
-      r.setAttribute("fill", fill); r.setAttribute("stroke", stroke); r.setAttribute("rx", rx);
-      svg.appendChild(r);
+      r.setAttribute("fill", fill); r.setAttribute("stroke", stroke); r.setAttribute("rx", rx); svg.appendChild(r);
     };
     rect(4, 4, W - 8, H - 8, "#eef2f6", "#94a3b8", 12);
     rect(26, 146, W - 52, 16, "#cbd5e1", "none", 4);
-
-    const splitCol = 17;
-    const addLine = (x1, y1, x2, y2, color) => {
-      const ln = document.createElementNS(NS, "line");
-      ln.setAttribute("x1", x1); ln.setAttribute("y1", y1); ln.setAttribute("x2", x2); ln.setAttribute("y2", y2);
-      ln.setAttribute("stroke", color); ln.setAttribute("stroke-width", "2.2");
-      svg.appendChild(ln);
+    const splitCol = 17, leftEnd = startX + (splitCol - 1) * step + 6, rightStart = startX + splitCol * step - 6;
+    const ln = (x1, y1, x2, y2, c) => {
+      const e = document.createElementNS(NS, "line");
+      e.setAttribute("x1", x1); e.setAttribute("y1", y1); e.setAttribute("x2", x2); e.setAttribute("y2", y2);
+      e.setAttribute("stroke", c); e.setAttribute("stroke-width", "2.2"); svg.appendChild(e);
     };
-    const leftEnd = startX + (splitCol - 1) * step + 6;
-    const rightStart = startX + splitCol * step - 6;
-    addLine(startX - 8, 18, leftEnd, 18, "#2563eb");
-    addLine(startX - 8, 44, leftEnd, 44, "#ef4444");
-    addLine(rightStart, 18, startX + (cols - 1) * step + 8, 18, "#2563eb");
-    addLine(rightStart, 44, startX + (cols - 1) * step + 8, 44, "#ef4444");
+    ln(startX - 8, 18, leftEnd, 18, "#2563eb"); ln(startX - 8, 44, leftEnd, 44, "#ef4444");
+    ln(rightStart, 18, startX + (cols - 1) * step + 8, 18, "#2563eb"); ln(rightStart, 44, startX + (cols - 1) * step + 8, 44, "#ef4444");
     rect(leftEnd + 2, 14, rightStart - leftEnd - 4, 34, "#fef08a", "#ca8a04", 3);
 
     const rowsY = { "-": 25, "+": 37, A: 68, B: 84, C: 100, D: 116, E: 132, F: 174, G: 190, H: 206, I: 222, J: 238 };
@@ -506,54 +678,45 @@
       const c = document.createElementNS(NS, "circle");
       c.setAttribute("cx", cx); c.setAttribute("cy", cy); c.setAttribute("r", "4.3");
       c.setAttribute("fill", "#334155"); c.style.cursor = "pointer"; c.dataset.group = group;
-      c.addEventListener("click", () => {
-        holes.forEach(h => {
-          const same = h.dataset.group === group;
-          h.setAttribute("fill", same ? "#10b981" : "#334155");
-          h.setAttribute("r", same ? "5.4" : "4.3");
-        });
+      c.onclick = () => {
+        holes.forEach(h => { const same = h.dataset.group === group; h.setAttribute("fill", same ? "#10b981" : "#334155"); h.setAttribute("r", same ? "5.4" : "4.3"); });
         hint.textContent = desc;
-      });
+      };
       svg.appendChild(c); holes.push(c);
     };
-
     for (let c = 1; c <= cols; c++) {
-      const x = startX + (c - 1) * step;
-      const half = c <= splitCol ? "L" : "R";
-      const halfName = c <= splitCol ? "ЛЕВОЙ половины" : "ПРАВОЙ половины";
-      addHole(x, rowsY["-"], `neg-${half}`, `Синяя шина (−) ${halfName}: соединена до жёлтого разрыва посередине!`);
-      addHole(x, rowsY["+"], `pos-${half}`, `Красная шина (+) ${halfName}: через жёлтый разрыв ток НЕ идёт без перемычки!`);
-      ["A", "B", "C", "D", "E"].forEach(r => addHole(x, rowsY[r], `t-${c}`, `Столбец ${c}, верхняя половинка (A–E): соединены эти 5 дырочек!`));
-      ["F", "G", "H", "I", "J"].forEach(r => addHole(x, rowsY[r], `b-${c}`, `Столбец ${c}, нижняя половинка (F–J): соединены эти 5 дырочек!`));
+      const x = startX + (c - 1) * step, half = c <= splitCol ? "L" : "R";
+      addHole(x, rowsY["-"], `neg-${half}`, `Синяя шина (−) — соединена только до жёлтого разрыва посередине!`);
+      addHole(x, rowsY["+"], `pos-${half}`, `Красная шина (+) — соединена только до жёлтого разрыва посередине!`);
+      ["A","B","C","D","E"].forEach(r => addHole(x, rowsY[r], `t-${c}`, `Столбец ${c} (A–E): соединены эти 5 дырочек!`));
+      ["F","G","H","I","J"].forEach(r => addHole(x, rowsY[r], `b-${c}`, `Столбец ${c} (F–J): соединены эти 5 дырочек!`));
     }
   }
 
   const RES_DATA = {
     "220": { title: "220 Ом — защита светодиодов и подсветки LCD", bands: ["#ef4444", "#ef4444", "#7c2d12", "#ca8a04"], names: "Красный — Красный — Коричневый — Золотой" },
-    "1000": { title: "1 кОм — контраст V0 экрана LCD и строки матрицы 8×8", bands: ["#7c2d12", "#0f172a", "#ef4444", "#ca8a04"], names: "Коричневый — Чёрный — Красный — Золотой" },
-    "10000": { title: "10 кОм — делитель напряжения для фоторезистора и датчиков", bands: ["#7c2d12", "#0f172a", "#f97316", "#ca8a04"], names: "Коричневый — Чёрный — Оранжевый — Золотой" }
+    "1000": { title: "1 кОм — контраст V0 экрана LCD и матрица 8×8", bands: ["#7c2d12", "#0f172a", "#ef4444", "#ca8a04"], names: "Коричневый — Чёрный — Красный — Золотой" },
+    "10000": { title: "10 кОм — делитель для фоторезистора и датчиков", bands: ["#7c2d12", "#0f172a", "#f97316", "#ca8a04"], names: "Коричневый — Чёрный — Оранжевый — Золотой" }
   };
-
   function showResistor(val) {
     const info = RES_DATA[val];
     document.getElementById("res-visual").innerHTML = `
       <svg width="210" height="64" viewBox="0 0 210 64">
         <line x1="8" y1="32" x2="202" y2="32" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
         <rect x="44" y="12" width="122" height="40" rx="14" fill="#e7c697" stroke="#92400e" stroke-width="2"/>
-        <rect x="64" y="13" width="12" height="38" fill="${info.bands[0]}"/>
-        <rect x="88" y="13" width="12" height="38" fill="${info.bands[1]}"/>
-        <rect x="112" y="13" width="12" height="38" fill="${info.bands[2]}"/>
-        <rect x="142" y="13" width="10" height="38" fill="${info.bands[3]}"/>
+        <rect x="64" y="13" width="12" height="38" fill="${info.bands[0]}"/><rect x="88" y="13" width="12" height="38" fill="${info.bands[1]}"/>
+        <rect x="112" y="13" width="12" height="38" fill="${info.bands[2]}"/><rect x="142" y="13" width="10" height="38" fill="${info.bands[3]}"/>
       </svg>
-      <div><strong>${info.title}</strong><div class="muted" style="font-size:0.88rem;">Полоски: ${info.names}</div></div>
+      <div><strong>${info.title}</strong><div class="muted" style="font-size:0.86rem;">${info.names}</div></div>
     `;
   }
-
-  document.querySelectorAll(".res-preset").forEach(b => b.addEventListener("click", () => showResistor(b.dataset.r)));
+  document.querySelectorAll(".res-preset").forEach(b => b.onclick = () => showResistor(b.dataset.r));
 
   // Boot
+  applyStaticI18n();
   renderSidebar();
   renderModuleMap();
+  renderDoctor();
   updateHeader();
   buildBreadboardTrainer();
   showResistor("220");

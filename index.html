@@ -3,11 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Arduino Lab — Интерактивный курс электроники</title>
+  <title>ArduinoLab — Интерактивный курс электроники</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- ==================== TOP BAR ==================== -->
   <header class="navbar">
     <div class="navbar-inner">
       <div class="nav-left">
@@ -16,79 +15,83 @@
           <span>ArduinoLab</span>
         </div>
         <nav class="top-tabs" aria-label="Навигация">
-          <button class="top-tab active" data-page="course">Курс</button>
-          <button class="top-tab" data-page="lab">Лаборатория</button>
-          <button class="top-tab" data-page="hall">Зал славы</button>
+          <button class="top-tab active" data-page="course" data-i18n="nav_course">Курс</button>
+          <button class="top-tab" data-page="lab" data-i18n="nav_lab">Лаборатория</button>
+          <button class="top-tab" data-page="hall" data-i18n="nav_hall">Зал славы</button>
         </nav>
       </div>
 
       <div class="nav-right">
-        <div class="track-switch" role="group" aria-label="Выбор трека">
-          <button class="track-btn active" data-track="scratch" title="Для групп после Scratch (Блоки)">🧩 Scratch / Блоки</button>
-          <button class="track-btn" data-track="python" title="Для групп после Python (C++)">🐍 Python → C++</button>
+        <div class="lang-switch" role="group" aria-label="Язык">
+          <button class="lang-btn active" data-lang="ru">RU</button>
+          <button class="lang-btn" data-lang="uk">UA</button>
+        </div>
+        <div class="track-switch" role="group" aria-label="Трек">
+          <button class="track-btn active" data-track="scratch">🧩 Scratch</button>
+          <button class="track-btn" data-track="python">🐍 Python</button>
         </div>
         <div class="xp-pill" id="header-xp">0 XP</div>
       </div>
     </div>
   </header>
 
-  <!-- ==================== PAGE 1: КУРС ==================== -->
   <main class="shell">
+    <!-- ==================== PAGE 1: КУРС ==================== -->
     <section id="page-course" class="page active">
       <div class="lms-layout">
-        <!-- Левая колонка: карточка курса + модули с кольцами прогресса -->
         <aside class="sidebar">
           <div class="course-card">
             <div class="course-avatar">🤖</div>
             <div>
               <div class="course-name">Arduino & Tinkercad</div>
-              <div class="course-sub">От первых схем до умных гаджетов</div>
+              <div class="course-sub" data-i18n="course_sub">От первых схем до умных гаджетов</div>
             </div>
           </div>
 
-          <a class="btn-tinkercad" href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">
+          <a class="btn-tinkercad" href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener" data-i18n="open_tc">
             🔌 Открыть симулятор Tinkercad ↗
           </a>
 
           <div class="modules-list" id="modules-list"></div>
         </aside>
 
-        <!-- Правая колонка: карта заданий ИЛИ открытое задание -->
         <div class="content-card">
-          <!-- Вид А: Карта модуля с кружками -->
+          <!-- Карта модуля -->
           <div id="module-map-view">
             <div class="module-head">
-              <h1 id="mod-title">1. Знакомство с Arduino (6W)</h1>
+              <h1 id="mod-title"></h1>
               <p id="mod-subtitle" class="muted"></p>
             </div>
 
             <div class="filter-tabs">
               <button class="filter-tab active" data-filter="all">
-                Все задания <span class="cnt" id="cnt-all">0</span>
+                <span data-i18n="filter_all">Все задания</span> <span class="cnt" id="cnt-all">0</span>
               </button>
               <button class="filter-tab" data-filter="todo">
-                Не решено <span class="cnt" id="cnt-todo">0</span>
+                <span data-i18n="filter_todo">Не решено</span> <span class="cnt" id="cnt-todo">0</span>
               </button>
             </div>
 
             <div id="lessons-container"></div>
           </div>
 
-          <!-- Вид Б: Выполнение конкретного задания -->
+          <!-- Полноценный плеер задания с верхней полосой уровней -->
           <div id="task-detail-view" class="hidden">
-            <div class="task-topbar">
-              <button class="btn-back" id="btn-back-module">← Назад к модулю</button>
+            <div class="stage-bar-wrap">
+              <button class="btn-back" id="btn-back-module" data-i18n="back_btn">← К модулю</button>
+              <div class="stage-dots" id="stage-dots"></div>
               <div class="task-progress-chip" id="task-score-chip">0/1</div>
             </div>
+
             <h2 id="task-title" class="task-heading"></h2>
-            <div id="task-body"></div>
+            <div id="stage-mount"></div>
 
             <div class="task-footer">
               <div class="help-inline">
-                <button class="btn btn-outline" id="task-ask-gemini">✨ Помощь в бесплатном Gemini</button>
-                <button class="btn btn-outline" id="task-copy-agy">🚀 Вопрос для Antigravity</button>
+                <button class="btn btn-outline" id="task-ask-gemini" data-i18n="ask_gemini">✨ Помощь в Gemini</button>
+                <button class="btn btn-outline" id="task-copy-agy" data-i18n="ask_agy">🚀 Для Antigravity</button>
               </div>
-              <button class="btn btn-primary" id="btn-complete-task">Завершить задание ✓</button>
+              <button class="btn btn-primary" id="btn-next-stage">Дальше →</button>
             </div>
             <div class="toast" id="task-toast"></div>
           </div>
@@ -99,40 +102,39 @@
     <!-- ==================== PAGE 2: ЛАБОРАТОРИЯ ==================== -->
     <section id="page-lab" class="page">
       <div class="lab-stack">
+        <!-- 1. ДОКТОР СХЕМ (Найди ошибку до Tinkercad!) -->
+        <div class="panel-card doctor-card">
+          <div class="doctor-head">
+            <div>
+              <h2 data-i18n="doc_title">🩺 Доктор схем — Найди ошибку до запуска в Tinkercad!</h2>
+              <p class="muted" data-i18n="doc_sub">Посмотри на схему ниже: в ней спрятана частая ошибка, из-за которой схема не заработает или сгорит. Найдёшь её?</p>
+            </div>
+            <div class="doctor-pills" id="doctor-pills"></div>
+          </div>
+          <h3 id="doctor-case-title" style="margin:12px 0 8px;"></h3>
+          <div class="schematic-wrap" id="doctor-svg-mount"></div>
+          <div class="hint-bar" id="doctor-hover-hint">Наводи на провода и детали, чтобы осмотреть схему перед диагнозом!</div>
+          <div class="quiz-opts" id="doctor-opts" style="margin-top:12px;"></div>
+          <div class="quiz-exp" id="doctor-fb" style="margin-top:10px;font-size:0.94rem;"></div>
+        </div>
+
+        <!-- 2. ТРЕНАЖЁР МАКЕТКИ -->
         <div class="panel-card">
-          <h2>🧪 Интерактивный тренажёр макетной платы (830 точек)</h2>
-          <p class="muted">Кликни по <strong>любой дырочке</strong> — зелёным подсветятся все контакты, соединённые с ней внутри! Обрати внимание на центральную канавку и жёлтый разрыв шин питания посередине.</p>
+          <h2 data-i18n="bb_title">🧪 Интерактивный тренажёр макетной платы (830 точек)</h2>
+          <p class="muted" data-i18n="bb_sub">Кликни по любой дырочке — зелёным подсветятся все контакты, соединённые с ней внутри!</p>
           <div class="schematic-wrap" id="breadboard-trainer"></div>
           <div class="hint-bar" id="trainer-hint">Кликни на любую дырочку, чтобы увидеть, куда течёт ток!</div>
         </div>
 
+        <!-- 3. ОПРЕДЕЛИТЕЛЬ РЕЗИСТОРОВ -->
         <div class="panel-card">
-          <h2>🎨 Определитель резисторов по цветным полоскам</h2>
-          <p class="muted">Выбери нужный номинал из стартового набора — сразу увидишь полоски на резисторе:</p>
+          <h2 data-i18n="res_title">🎨 Определитель резисторов по цветным полоскам</h2>
           <div class="res-quick">
-            <button class="btn btn-outline res-preset" data-r="220">220 Ом (светодиоды / LCD)</button>
-            <button class="btn btn-outline res-preset" data-r="1000">1 кОм (контраст V0 / матрица)</button>
-            <button class="btn btn-outline res-preset" data-r="10000">10 кОм (фоторезистор / датчики)</button>
+            <button class="btn btn-outline res-preset" data-r="220">220 Ом</button>
+            <button class="btn btn-outline res-preset" data-r="1000">1 кОм</button>
+            <button class="btn btn-outline res-preset" data-r="10000">10 кОм</button>
           </div>
           <div class="res-visual" id="res-visual"></div>
-        </div>
-
-        <div class="panel-card">
-          <h2>🔌 Шпаргалка: 2 платы Arduino Uno + 1 USB-кабель</h2>
-          <p class="muted">Как безопасно соединить две платы по I2C (4 провода), чтобы обе работали от одного USB:</p>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Arduino №1 (USB к ПК)</th><th>Arduino №2 (ведомая)</th><th>Цвет</th><th>Назначение</th></tr>
-              </thead>
-              <tbody>
-                <tr><td><strong>5V</strong></td><td><strong>5V</strong></td><td>🔴 Красный</td><td>Питание второй платы *(выдёргивать при прошивке №2!)*</td></tr>
-                <tr><td><strong>GND</strong></td><td><strong>GND</strong></td><td>⚫ Чёрный</td><td>Общая земля</td></tr>
-                <tr><td><strong>A4</strong></td><td><strong>A4</strong></td><td>🟡 Жёлтый</td><td>Данные I2C (SDA)</td></tr>
-                <tr><td><strong>A5</strong></td><td><strong>A5</strong></td><td>🟣 Фиолетовый</td><td>Ритм I2C (SCL)</td></tr>
-              </tbody>
-            </table>
-          </div>
         </div>
       </div>
     </section>
@@ -142,8 +144,8 @@
       <div class="panel-card">
         <div class="hall-header">
           <div>
-            <h2>🏆 Зал славы и достижения</h2>
-            <p class="muted">Проходи уроки, собирай схемы и сдавай тесты «на пять», чтобы открыть все значки инженера!</p>
+            <h2 data-i18n="hall_title">🏆 Зал славы и достижения</h2>
+            <p class="muted" data-i18n="hall_sub">Решай уровни, чини баги и проходи «Доктор схем», чтобы открыть все значки!</p>
           </div>
           <div class="rank-big" id="hall-rank">Новичок 🌱</div>
         </div>
@@ -152,6 +154,7 @@
     </section>
   </main>
 
+  <script src="lab-doctor.js"></script>
   <script src="lessons.js"></script>
   <script src="schematic-engine.js"></script>
   <script src="app.js"></script>
