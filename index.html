@@ -3,178 +3,154 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ардуино-Лаборатория Стаса 🚦</title>
+  <title>Arduino Lab — Интерактивный курс электроники</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <span class="brand-logo">⚡</span>
-        <div>
-          <h1>Ардуино-Лаборатория Стаса</h1>
-          <p class="subtitle">Учимся собирать схемы безопасно: Tinkercad → блоки → код → реальная плата</p>
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="nav-left">
+        <div class="logo-chip">
+          <span class="logo-bolt">⚡</span>
+          <span>ArduinoLab</span>
         </div>
+        <nav class="top-tabs" aria-label="Навигация">
+          <button class="top-tab active" data-page="course">Курс</button>
+          <button class="top-tab" data-page="lab">Лаборатория</button>
+          <button class="top-tab" data-page="hall">Зал славы</button>
+        </nav>
       </div>
 
-      <div class="xp-box" title="Твой прогресс сохраняется в этом браузере">
-        <div class="xp-rank" id="rank-label">Новичок</div>
-        <div class="xp-bar-wrap"><div class="xp-bar-fill" id="xp-bar"></div></div>
-        <div class="xp-meta"><span id="xp-value">0 XP</span> • <span id="done-count">0/3 уроков</span></div>
+      <div class="nav-right">
+        <div class="track-switch" role="group" aria-label="Выбор трека">
+          <button class="track-btn active" data-track="scratch" title="Для групп после Scratch (Блоки)">🧩 Scratch / Блоки</button>
+          <button class="track-btn" data-track="python" title="Для групп после Python (C++)">🐍 Python → C++</button>
+        </div>
+        <div class="xp-pill" id="header-xp">0 XP</div>
       </div>
     </div>
-
-    <nav class="main-nav" aria-label="Разделы">
-      <button class="nav-btn active" data-tab="lessons">📚 Уроки</button>
-      <button class="nav-btn" data-tab="trainer">🧪 Тренажёр макетки и резисторов</button>
-      <button class="nav-btn" data-tab="two-boards">🔌 2 Arduino + 1 USB</button>
-    </nav>
   </header>
 
-  <main class="container">
-    <!-- ==================== ВКЛАДКА 1: УРОКИ ==================== -->
-    <section id="tab-lessons" class="tab-panel active">
-      <div class="lesson-pills" id="lesson-pills"></div>
-
-      <article class="card lesson-card" id="lesson-view">
-        <div class="lesson-head">
-          <div>
-            <span class="badge" id="l-badge"></span>
-            <h2 id="l-title"></h2>
-            <p id="l-subtitle" class="muted"></p>
+  <!-- ==================== PAGE 1: КУРС ==================== -->
+  <main class="shell">
+    <section id="page-course" class="page active">
+      <div class="lms-layout">
+        <!-- Левая колонка: карточка курса + модули с кольцами прогресса -->
+        <aside class="sidebar">
+          <div class="course-card">
+            <div class="course-avatar">🤖</div>
+            <div>
+              <div class="course-name">Arduino & Tinkercad</div>
+              <div class="course-sub">От первых схем до умных гаджетов</div>
+            </div>
           </div>
-          <div class="lesson-actions-top">
-            <a class="btn btn-outline" href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Открыть Tinkercad ↗</a>
+
+          <a class="btn-tinkercad" href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">
+            🔌 Открыть симулятор Tinkercad ↗
+          </a>
+
+          <div class="modules-list" id="modules-list"></div>
+        </aside>
+
+        <!-- Правая колонка: карта заданий ИЛИ открытое задание -->
+        <div class="content-card">
+          <!-- Вид А: Карта модуля с кружками -->
+          <div id="module-map-view">
+            <div class="module-head">
+              <h1 id="mod-title">1. Знакомство с Arduino (6W)</h1>
+              <p id="mod-subtitle" class="muted"></p>
+            </div>
+
+            <div class="filter-tabs">
+              <button class="filter-tab active" data-filter="all">
+                Все задания <span class="cnt" id="cnt-all">0</span>
+              </button>
+              <button class="filter-tab" data-filter="todo">
+                Не решено <span class="cnt" id="cnt-todo">0</span>
+              </button>
+            </div>
+
+            <div id="lessons-container"></div>
+          </div>
+
+          <!-- Вид Б: Выполнение конкретного задания -->
+          <div id="task-detail-view" class="hidden">
+            <div class="task-topbar">
+              <button class="btn-back" id="btn-back-module">← Назад к модулю</button>
+              <div class="task-progress-chip" id="task-score-chip">0/1</div>
+            </div>
+            <h2 id="task-title" class="task-heading"></h2>
+            <div id="task-body"></div>
+
+            <div class="task-footer">
+              <div class="help-inline">
+                <button class="btn btn-outline" id="task-ask-gemini">✨ Помощь в бесплатном Gemini</button>
+                <button class="btn btn-outline" id="task-copy-agy">🚀 Вопрос для Antigravity</button>
+              </div>
+              <button class="btn btn-primary" id="btn-complete-task">Завершить задание ✓</button>
+            </div>
+            <div class="toast" id="task-toast"></div>
           </div>
         </div>
+      </div>
+    </section>
 
-        <!-- Детали -->
-        <div class="section-block">
-          <h3>🧰 Что достать из кейса</h3>
-          <ul class="parts-list" id="l-parts"></ul>
+    <!-- ==================== PAGE 2: ЛАБОРАТОРИЯ ==================== -->
+    <section id="page-lab" class="page">
+      <div class="lab-stack">
+        <div class="panel-card">
+          <h2>🧪 Интерактивный тренажёр макетной платы (830 точек)</h2>
+          <p class="muted">Кликни по <strong>любой дырочке</strong> — зелёным подсветятся все контакты, соединённые с ней внутри! Обрати внимание на центральную канавку и жёлтый разрыв шин питания посередине.</p>
+          <div class="schematic-wrap" id="breadboard-trainer"></div>
+          <div class="hint-bar" id="trainer-hint">Кликни на любую дырочку, чтобы увидеть, куда течёт ток!</div>
         </div>
 
-        <!-- Интерактивная Tinkercad-схема -->
-        <div class="section-block">
-          <div class="schematic-head">
-            <h3>🔌 Интерактивная схема (как в Tinkercad)</h3>
-            <div class="step-pills" id="step-pills"></div>
+        <div class="panel-card">
+          <h2>🎨 Определитель резисторов по цветным полоскам</h2>
+          <p class="muted">Выбери нужный номинал из стартового набора — сразу увидишь полоски на резисторе:</p>
+          <div class="res-quick">
+            <button class="btn btn-outline res-preset" data-r="220">220 Ом (светодиоды / LCD)</button>
+            <button class="btn btn-outline res-preset" data-r="1000">1 кОм (контраст V0 / матрица)</button>
+            <button class="btn btn-outline res-preset" data-r="10000">10 кОм (фоторезистор / датчики)</button>
           </div>
-          <div class="schematic-wrap" id="schematic-mount"></div>
-          <div class="hint-bar" id="schematic-hint">Наводи мышкой (или кликай) на любой провод или деталь — покажу точную дырочку на макетке!</div>
+          <div class="res-visual" id="res-visual"></div>
         </div>
 
-        <!-- Табличка распиновки -->
-        <div class="section-block">
-          <h3>📋 Таблица распиновки</h3>
+        <div class="panel-card">
+          <h2>🔌 Шпаргалка: 2 платы Arduino Uno + 1 USB-кабель</h2>
+          <p class="muted">Как безопасно соединить две платы по I2C (4 провода), чтобы обе работали от одного USB:</p>
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Откуда</th><th>Куда</th><th>Провод</th><th>Подсказка</th></tr>
+                <tr><th>Arduino №1 (USB к ПК)</th><th>Arduino №2 (ведомая)</th><th>Цвет</th><th>Назначение</th></tr>
               </thead>
-              <tbody id="l-pintable"></tbody>
+              <tbody>
+                <tr><td><strong>5V</strong></td><td><strong>5V</strong></td><td>🔴 Красный</td><td>Питание второй платы *(выдёргивать при прошивке №2!)*</td></tr>
+                <tr><td><strong>GND</strong></td><td><strong>GND</strong></td><td>⚫ Чёрный</td><td>Общая земля</td></tr>
+                <tr><td><strong>A4</strong></td><td><strong>A4</strong></td><td>🟡 Жёлтый</td><td>Данные I2C (SDA)</td></tr>
+                <tr><td><strong>A5</strong></td><td><strong>A5</strong></td><td>🟣 Фиолетовый</td><td>Ритм I2C (SCL)</td></tr>
+              </tbody>
             </table>
           </div>
         </div>
+      </div>
+    </section>
 
-        <!-- Чек-лист безопасности -->
-        <div class="section-block safety-box">
-          <h3>🛡️ Проверка «Ничего не сгорит!» (отметь перед включением USB)</h3>
-          <div class="checklist" id="l-checklist"></div>
-        </div>
-
-        <!-- Блоки -> Код -->
-        <div class="section-block">
-          <h3>🧩 Как блоки Tinkercad превращаются в код</h3>
-          <p class="muted small">Сначала собери программу в Tinkercad через <strong>Code → Blocks</strong>, а потом переключи на <strong>Blocks + Text</strong> и сравни:</p>
-          <div class="blocks-grid" id="l-blocks"></div>
-
-          <details class="code-spoiler">
-            <summary>💻 Показать готовый код для Arduino IDE (когда проверил в блоках)</summary>
-            <div class="code-toolbar">
-              <span>Скопируй в Arduino IDE → выбери <strong>Arduino Uno</strong> → нажми <strong>Загрузить (→)</strong></span>
-              <button class="btn btn-sm" id="copy-code-btn">📋 Скопировать код</button>
-            </div>
-            <pre><code id="l-code"></code></pre>
-          </details>
-        </div>
-
-        <!-- Мини-вопрос на понимание -->
-        <div class="section-block quiz-box">
-          <h3>🧠 Мини-вопрос на понимание (+<span id="l-xp"></span> XP)</h3>
-          <p class="quiz-q" id="l-quiz-q"></p>
-          <div class="quiz-options" id="l-quiz-opts"></div>
-          <div class="quiz-feedback" id="l-quiz-fb"></div>
-        </div>
-
-        <!-- Безопасная помощь ИИ -->
-        <div class="section-block help-box">
-          <h3>🤖 Что-то не работает? Позови ИИ-помощника (безопасно и бесплатно!)</h3>
-          <p class="muted small">Нажми кнопку — я сам скопирую умный вопрос по этому уроку (с твоим набором и правилами для 11 лет), а тебе останется нажать <strong>Ctrl+V</strong> и прикрепить скрин или фото макетки!</p>
-          <div class="help-buttons">
-            <button class="btn btn-primary" id="btn-ask-gemini">✨ Открыть бесплатный Google Gemini</button>
-            <button class="btn btn-secondary" id="btn-copy-agy">🚀 Скопировать вопрос для Antigravity</button>
+    <!-- ==================== PAGE 3: ЗАЛ СЛАВЫ ==================== -->
+    <section id="page-hall" class="page">
+      <div class="panel-card">
+        <div class="hall-header">
+          <div>
+            <h2>🏆 Зал славы и достижения</h2>
+            <p class="muted">Проходи уроки, собирай схемы и сдавай тесты «на пять», чтобы открыть все значки инженера!</p>
           </div>
-          <div class="toast" id="help-toast"></div>
+          <div class="rank-big" id="hall-rank">Новичок 🌱</div>
         </div>
-      </article>
-    </section>
-
-    <!-- ==================== ВКЛАДКА 2: ТРЕНАЖЁР МАКЕТКИ ==================== -->
-    <section id="tab-trainer" class="tab-panel">
-      <div class="card">
-        <h2>🧪 Тренажёр макетной платы (830 точек)</h2>
-        <p class="muted">Кликни по <strong>любой дырочке</strong> на макетке — зелёным подсветятся все дырочки, которые соединены с ней внутри металлом! Обрати внимание на <strong>центральную канавку</strong> и <strong>разрыв шин питания</strong> посередине.</p>
-        <div class="trainer-wrap" id="breadboard-trainer"></div>
-        <div class="hint-bar" id="trainer-hint">Кликни на любую дырочку сверху, снизу или на шинах +/−, чтобы увидеть, куда течёт ток!</div>
-      </div>
-
-      <div class="card">
-        <h2>🎨 Определитель резисторов из твоего набора</h2>
-        <p class="muted">Нажми на нужный номинал — сразу увидишь, какие полоски искать в кейсе (для бежевых 4-полосных резисторов):</p>
-        <div class="res-quick">
-          <button class="btn btn-outline res-preset" data-r="220">220 Ом (светодиоды и LCD)</button>
-          <button class="btn btn-outline res-preset" data-r="1000">1 кОм (контраст LCD / матрица)</button>
-          <button class="btn btn-outline res-preset" data-r="10000">10 кОм (датчик света / кнопки)</button>
-        </div>
-        <div class="res-visual" id="res-visual"></div>
-      </div>
-    </section>
-
-    <!-- ==================== ВКЛАДКА 3: 2 ARDUINO + 1 USB ==================== -->
-    <section id="tab-two-boards" class="tab-panel">
-      <div class="card">
-        <h2>🔌 Как безопасно соединять ваши 2 Arduino Uno (при 1 USB-кабеле)</h2>
-        <p class="muted">У вас дома 2 платы Arduino Uno R3 и 1 USB-кабель. Чтобы обе платы работали вместе (как в вашем Музыкальном медиа-центре!), они общаются всего по <strong>4 проводам</strong>:</p>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Arduino №1 (подключена к ПК по USB)</th><th>Arduino №2 (ведомая)</th><th>Цвет</th><th>Зачем</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><strong>5V</strong></td><td><strong>5V</strong></td><td>🔴 Красный</td><td>Питает вторую плату от первой</td></tr>
-              <tr><td><strong>GND</strong></td><td><strong>GND</strong></td><td>⚫ Чёрный</td><td>Общая земля (обязательно!)</td></tr>
-              <tr><td><strong>A4</strong></td><td><strong>A4</strong></td><td>🟡 Жёлтый</td><td>Линия данных I2C (SDA)</td></tr>
-              <tr><td><strong>A5</strong></td><td><strong>A5</strong></td><td>🟣 Фиолетовый</td><td>Линия ритма I2C (SCL)</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="danger-rule">
-          <h3>⚠️ Золотое правило безопасности для 2 плат:</h3>
-          <ol>
-            <li>Когда нужно <strong>прошить вторую Arduino</strong> по USB — сначала <strong>выдерни красный провод <code>5V</code></strong> между платами (чтобы две платы не питали друг друга).</li>
-            <li>Прошил → выдернул USB → вернул провод <code>5V</code> → вставил USB обратно в первую Arduino!</li>
-            <li>Выдёргивай кабель именно из <strong>самой Arduino</strong> (квадратный разъём), чтобы не расшатывать USB-порт ноутбука.</li>
-          </ol>
-        </div>
+        <div class="achievements-grid" id="achievements-grid"></div>
       </div>
     </section>
   </main>
-
-  <footer class="footer">
-    Сделано с заботой для Стаса • 100% бесплатно и безопасно • Никаких ключей и подписок
-  </footer>
 
   <script src="lessons.js"></script>
   <script src="schematic-engine.js"></script>
