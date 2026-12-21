@@ -634,6 +634,21 @@
         t, lang,
         onSolved: (msg) => { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = msg; }
       });
+    } else if (st.type === "serial_sim") {
+      window.renderSerialSim(mount, st, {
+        t, lang,
+        onSolved: (msg) => { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = msg; }
+      });
+    } else if (st.type === "servo_sim") {
+      window.renderServoSim(mount, st, {
+        t, lang,
+        onSolved: (msg) => { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = msg; }
+      });
+    } else if (st.type === "lcd_sim") {
+      window.renderLcdSim(mount, st, {
+        t, lang,
+        onSolved: (msg) => { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = msg; }
+      });
     }
 
     // AI Help Buttons
