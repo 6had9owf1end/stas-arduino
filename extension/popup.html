@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Помощник Стаса</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      width: 350px;
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 13px;
+    }
+    .hdr {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .hdr h1 { margin: 0; font-size: 15px; }
+    .hdr span { font-size: 20px; }
+    label { display: block; font-weight: 700; margin: 8px 0 4px; font-size: 12px; color: #334155; }
+    select, textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      background: #fff;
+    }
+    textarea { resize: vertical; min-height: 54px; }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .btn-shot { background: #e0f2fe; color: #0369a1; border: 1.5px solid #7dd3fc; }
+    .btn-shot:hover { background: #bae6fd; }
+    .btn-gemini { background: #0284c7; color: #fff; }
+    .btn-gemini:hover { background: #0369a1; }
+    .btn-agy { background: #0f172a; color: #fff; }
+    .btn-agy:hover { background: #334155; }
+    .btn-save { background: #16a34a; color: #fff; margin-top: 6px; padding: 6px 10px; font-size: 12px; }
+    #preview-box { display: none; margin-top: 8px; text-align: center; }
+    #preview-img { max-width: 100%; border-radius: 6px; border: 1px solid #cbd5e1; }
+    #status {
+      margin-top: 8px;
+      font-weight: 700;
+      color: #15803d;
+      min-height: 18px;
+      font-size: 12px;
+    }
+    .safe {
+      margin-top: 10px;
+      background: #fef9c3;
+      border: 1px solid #eab308;
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 11.5px;
+      color: #713f12;
+    }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <span>🚦</span>
+    <h1>Помощник Стаса (Arduino)</h1>
+  </div>
+
+  <label for="lesson">Какой урок сейчас делаешь?</label>
+  <select id="lesson">
+    <option value="Урок 1: Светофор (3 светодиода D10/D9/D8 + 3 резистора 220 Ом)">Урок 1: Светофор</option>
+    <option value="Урок 2: Светофор + кнопка пешехода (D2) и пищалка (D7)">Урок 2: Кнопка пешехода + пищалка</option>
+    <option value="Урок 3: Умный ночник-радуга (HW-479 D9/D10/D11 + фоторезистор A0)">Урок 3: Ночник HW-479</option>
+    <option value="Своя схема на Arduino Uno (набор RFID Starter Kit)">Своя схема</option>
+  </select>
+
+  <label for="issue">Что случилось?</label>
+  <select id="issue">
+    <option value="Схема собрана, но ничего не горит / не работает">Не горит / не работает</option>
+    <option value="Проверь, пожалуйста, все мои провода и резисторы на скрине!">Проверь мои провода!</option>
+    <option value="Помоги исправить ошибку в блоках или коде Tinkercad">Ошибка в блоках или коде</option>
+    <option value="Объясни простыми словами, зачем нужна эта деталь и куда её подключать">Объясни, зачем эта деталь</option>
+  </select>
+
+  <label for="note">Свой вопрос (если хочешь добавить):</label>
+  <textarea id="note" placeholder="Например: красный диод горит, а зелёный нет..."></textarea>
+
+  <button id="btn-shot" class="btn btn-shot">📸 Сделать скрин схемы Tinkercad</button>
+  <div id="preview-box">
+    <img id="preview-img" alt="Скриншот схемы" />
+    <button id="btn-save" class="btn btn-save">💾 Сохранить скрин (чтобы прикрепить в чат)</button>
+  </div>
+
+  <button id="btn-gemini" class="btn btn-gemini">✨ Открыть бесплатный Google Gemini</button>
+  <button id="btn-agy" class="btn btn-agy">🚀 Скопировать вопрос для Antigravity</button>
+
+  <div id="status"></div>
+
+  <div class="safe">
+    🛡️ <strong>Безопасность:</strong> перед тем как переставлять провода на настоящей плате — всегда выдёргивай USB из Arduino!
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
