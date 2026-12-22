@@ -1,0 +1,12 @@
+# Reference UX screenshots & temporary captures (NEVER commit to GitHub!)
+refs/
+screenshots/
+tmp/
+*.png
+*.jpg
+*.jpeg
+*.webp
+
+# Keep Chrome extension icons tracked
+!extension/icons/
+!extension/icons/*.png

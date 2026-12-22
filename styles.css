@@ -707,3 +707,107 @@ body.teacher-hide-hints .quiz-exp:hover { filter: none; }
 .bcl-item input { width: 17px; height: 17px; accent-color: #10b981; flex-shrink: 0; }
 .bcl-item.checked { background: #f0fdf4; border-color: #86efac; color: #166534; text-decoration: line-through; }
 [data-theme="dark"] .bcl-item.checked { background: #064e3b; border-color: #10b981; color: #a7f3d0; }
+
+/* ==================== V8.2 SCHOOL LMS UX POLISH (REFERENCE DESIGN TOKENS) ==================== */
+.stage-bar-wrap {
+  background: #14151d !important; min-height: 60px; border-radius: 14px;
+  padding: 10px 14px !important; box-shadow: 0 6px 18px rgba(20, 21, 29, 0.16);
+}
+.stage-bar-wrap .btn-back {
+  background: #ffffff; color: #1d2029; border: none; border-radius: 8px;
+  font-weight: 800; padding: 7px 12px;
+}
+.stage-bar-wrap .btn-back:hover { background: #f4ebff; color: #5b21b6; }
+.stage-dot {
+  width: 36px !important; height: 36px !important; border-radius: 50% !important;
+  background: #0a0b0f !important; color: #ffffff !important; border: 2px solid #2d3142 !important;
+  font-weight: 800; transition: all 0.15s ease;
+}
+.stage-dot.solved { background: #22c55e !important; border-color: #22c55e !important; color: #052e16 !important; }
+.stage-dot.active {
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px rgba(124, 58, 237, 0.55) !important;
+  background: #7c3aed !important; border-color: #ffffff !important; color: #ffffff !important;
+}
+.stage-dot.active.solved {
+  background: #22c55e !important; box-shadow: 0 0 0 3px #ffffff, 0 0 0 6px rgba(34, 197, 94, 0.55) !important;
+}
+
+.lesson-flow-strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin: 10px 0 14px; padding: 8px 12px; border-radius: 12px;
+  background: var(--bg); border: 1.5px solid var(--border);
+}
+.flow-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+  color: var(--muted); background: transparent; border: 1px solid transparent;
+}
+.flow-pill.active {
+  background: #f4ebff; color: #6d28d9; border-color: #c4b5fd;
+}
+[data-theme="dark"] .flow-pill.active { background: #2e1065; color: #ddd6fe; border-color: #7c3aed; }
+.flow-sep { color: #cbd5e1; font-weight: 800; font-size: 0.78rem; }
+
+/* Playful Quiz Focus & Yellow CTA (Reference UX) */
+.quiz-opt:hover, .trap-row:hover {
+  border-color: #5ce1e6 !important;
+  box-shadow: 0 0 0 3px rgba(92, 225, 230, 0.28);
+}
+.trap-row:has(input:checked) {
+  border-color: #5ce1e6; box-shadow: 0 0 0 3px rgba(92, 225, 230, 0.32);
+}
+.btn-check-cta {
+  background: #ffd426 !important; color: #1d2029 !important; border: 1.5px solid #eab308 !important;
+  font-weight: 800 !important; box-shadow: 0 3px 0 #d97706;
+}
+.btn-check-cta:hover { background: #facc15 !important; transform: translateY(-1px); }
+
+/* Doctor Interactive Fix Toggle Bar */
+.doctor-fix-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border-radius: 12px; margin-bottom: 10px;
+  background: #dcfce7; border: 1.5px solid #22c55e; color: #14532d; font-weight: 800; font-size: 0.9rem;
+}
+[data-theme="dark"] .doctor-fix-bar { background: #064e3b; border-color: #10b981; color: #a7f3d0; }
+
+/* Completion Reward Banner */
+.reward-banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  background: #fdf2e3; border: 2px solid #f59e0b; border-radius: 16px;
+  padding: 14px 18px; margin-bottom: 14px; color: #78350f;
+}
+[data-theme="dark"] .reward-banner { background: #3b2608; border-color: #f59e0b; color: #fde68a; }
+
+/* Hall of Fame — Warm Cream Container + Indigo Medallion Cards */
+.achievements-grid {
+  background: #fdf2e3; padding: 18px; border-radius: 20px; border: 1.5px solid #fde68a;
+}
+[data-theme="dark"] .achievements-grid { background: #1e1b2e; border-color: #334155; }
+.ach-card {
+  background: #ffffff !important; border-radius: 16px !important; opacity: 1 !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); display: flex; flex-direction: column; gap: 8px;
+}
+[data-theme="dark"] .ach-card { background: #161822 !important; }
+.ach-card-top {
+  display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; font-weight: 800;
+}
+.ach-lvl-pill {
+  background: #f3f4f6; color: #475569; padding: 3px 9px; border-radius: 999px;
+}
+[data-theme="dark"] .ach-lvl-pill { background: #26293a; color: #cbd5e1; }
+.ach-medallion {
+  background: #1e0b4b; border-radius: 12px; padding: 18px 10px;
+  display: flex; align-items: center; justify-content: center;
+}
+.ach-medallion-orb {
+  width: 64px; height: 64px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #a855f7, #4c1d95);
+  display: flex; align-items: center; justify-content: center; font-size: 2rem;
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.55);
+}
+.ach-card:not(.unlocked) .ach-medallion-orb { filter: grayscale(0.85) opacity(0.55); box-shadow: none; }
+.ach-cta-pill {
+  margin-top: auto; padding: 7px 10px; border-radius: 9px; font-size: 0.8rem; font-weight: 800;
+  background: #f3f4f6; color: #64748b;
+}
+.ach-card.unlocked .ach-cta-pill { background: #7c3aed; color: #ffffff; }

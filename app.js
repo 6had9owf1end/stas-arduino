@@ -507,6 +507,49 @@
   });
 
   // ==================== STAGE RENDERER (ALL 7 MECHANICS!) ====================
+  function renderLessonFlowStrip(st) {
+    const strip = document.getElementById("lesson-flow-strip");
+    if (!strip || !st) return;
+    const activeKind =
+      st.type === "slides" ? "theory" :
+      (st.type === "circuit" || st.type === "anatomy" || st.type === "component_anatomy") ? "scheme" :
+      (st.type === "wire_fix" || st.type.endsWith("_sim") || st.type === "tinkercad_mission") ? "sim" :
+      st.type === "code_fix" ? "code" : "test";
+    const steps = [
+      { k: "theory", ru: "📄 Теория", uk: "📄 Теорія" },
+      { k: "scheme", ru: "🔌 Схема", uk: "🔌 Схема" },
+      { k: "sim",    ru: "🎛️ Симулятор / Доктор", uk: "🎛️ Симулятор / Доктор" },
+      { k: "code",   ru: "💻 Код", uk: "💻 Код" },
+      { k: "test",   ru: "✅ Тест", uk: "✅ Тест" }
+    ];
+    strip.innerHTML = steps.map((item, idx) =>
+      `<span class="flow-pill ${item.k === activeKind ? "active" : ""}">${lang === "uk" ? item.uk : item.ru}</span>` +
+      (idx < steps.length - 1 ? `<span class="flow-sep">→</span>` : "")
+    ).join("");
+  }
+
+  function renderRewardBanner() {
+    const rb = document.getElementById("task-reward-banner");
+    if (!rb || !openTask) return;
+    if (!isTaskDone(openTask)) {
+      rb.classList.add("hidden");
+      rb.innerHTML = "";
+      return;
+    }
+    rb.classList.remove("hidden");
+    rb.innerHTML = `
+      <div>
+        <strong>🏆 ${lang === "uk" ? "Завдання виконано на 100%!" : "Задание выполнено на 100%!"}</strong>
+        <div style="font-size:0.86rem;margin-top:2px;">+${openTask.xp} XP • ${lang === "uk" ? "Можеш завантажити картку результату для чату!" : "Можешь скачать карточку результата для чата!"}</div>
+      </div>
+      <button class="btn btn-primary" id="rb-turnin">📸 ${lang === "uk" ? "Картка результату (PNG)" : "Карточка результата (PNG)"}</button>
+    `;
+    rb.querySelector("#rb-turnin").onclick = () => {
+      const btn = document.getElementById("task-turnin-png");
+      if (btn) btn.click();
+    };
+  }
+
   function renderStageDots() {
     const wrap = document.getElementById("stage-dots");
     wrap.innerHTML = "";
@@ -518,6 +561,7 @@
       wrap.appendChild(d);
     });
     document.getElementById("task-score-chip").textContent = `${getTaskScore(openTask)}/${openTask.stages.length}`;
+    renderRewardBanner();
   }
 
   function renderOpenTask() {
@@ -531,6 +575,7 @@
     mount.innerHTML = "";
 
     const st = openTask.stages[activeStageIdx];
+    renderLessonFlowStrip(st);
     const nextBtn = document.getElementById("btn-next-stage");
     const isLast = activeStageIdx >= openTask.stages.length - 1;
     nextBtn.textContent = isLast ? ui("finish_task") : ui("next_stage");
@@ -665,7 +710,7 @@
             <div class="match-col" id="m-right"></div>
           </div>
           <div style="margin-top:14px;display:flex;gap:10px;">
-            <button class="btn btn-primary" id="m-check">${ui("check_btn")}</button>
+            <button class="btn btn-check-cta" id="m-check">${ui("check_btn")}</button>
             <button class="btn btn-outline" id="m-reset">${ui("reset_btn")}</button>
           </div>
         `;
@@ -723,7 +768,7 @@
         <div class="trap-list">
           ${st.items.map((it, i) => `<label class="trap-row" data-i="${i}"><input type="checkbox"/> <span>${t(it.text)}</span></label>`).join("")}
         </div>
-        <button class="btn btn-primary" id="trap-check">${ui("check_btn")}</button>
+        <button class="btn btn-check-cta" id="trap-check">${ui("check_btn")}</button>
       `;
       mount.querySelector("#trap-check").onclick = () => {
         let allRight = true;
@@ -1065,7 +1110,9 @@
     }
   }
 
-  // ==================== ЛАБОРАТОРИЯ: ДОКТОР СХЕМ ====================
+  // ==================== ЛАБОРАТОРИЯ: ДОКТОР СХЕМ (12 КЕЙСОВ + ИНТЕРАКТИВНЫЙ ФИКС) ====================
+  let doctorShowFixed = false;
+
   function renderDoctor() {
     const pills = document.getElementById("doctor-pills");
     pills.innerHTML = "";
@@ -1073,27 +1120,50 @@
       const btn = document.createElement("button");
       const solved = !!state.bugs[b.id];
       btn.className = "step-pill" + (i === activeBugIdx ? " active" : "");
-      btn.textContent = `${solved ? "✅ " : "🩺 "}Кейс ${i + 1}`;
-      btn.onclick = () => { activeBugIdx = i; renderDoctor(); };
+      btn.textContent = `${solved ? "✅ " : "🩺 "}${b.mod ? b.mod + " • " : ""}#${i + 1}`;
+      btn.onclick = () => { activeBugIdx = i; doctorShowFixed = !!state.bugs[bugs[i].id]; renderDoctor(); };
       pills.appendChild(btn);
     });
 
     const bug = bugs[activeBugIdx];
+    const isSolved = !!state.bugs[bug.id];
+    const useFixed = isSolved && doctorShowFixed && bug.fixedSchematic;
+
     document.getElementById("doctor-case-title").textContent = t(bug.title);
+    const fixBar = document.getElementById("doctor-fix-bar");
+    if (fixBar) {
+      if (isSolved && bug.fixedSchematic) {
+        fixBar.classList.remove("hidden");
+        fixBar.innerHTML = `
+          <span>${useFixed ? (lang === "uk" ? "✅ Схему вилікувано! Поглянь, як правильно все підключено:" : "✅ Схема вылечена! Посмотри, как правильно всё подключено:") : (lang === "uk" ? "🔴 Показано початкову поломку" : "🔴 Показана исходная поломка")}</span>
+          <button class="btn btn-outline" id="doc-toggle-fix" style="padding:5px 11px;font-size:0.8rem;">
+            ${useFixed ? (lang === "uk" ? "🔍 Показати поломку" : "🔍 Показать поломку") : (lang === "uk" ? "✅ Показати виправлення" : "✅ Показать исправление")}
+          </button>
+        `;
+        fixBar.querySelector("#doc-toggle-fix").onclick = () => { doctorShowFixed = !doctorShowFixed; renderDoctor(); };
+      } else {
+        fixBar.classList.add("hidden");
+        fixBar.innerHTML = "";
+      }
+    }
+
     const hint = document.getElementById("doctor-hover-hint");
     hint.textContent = lang === "uk" ? "Наводь на дроти й деталі, щоб знайти помилку!" : "Наводи на провода и детали, чтобы найти ошибку!";
-    window.renderTinkercadSchematic(document.getElementById("doctor-svg-mount"), { title: t(bug.title), schematic: bug.schematic }, txt => {
-      hint.textContent = "🔍 " + txt;
-    });
+    window.renderTinkercadSchematic(
+      document.getElementById("doctor-svg-mount"),
+      { title: t(bug.title), schematic: useFixed ? bug.fixedSchematic : bug.schematic },
+      txt => { hint.textContent = "🔍 " + txt; },
+      lang
+    );
 
     const opts = document.getElementById("doctor-opts");
     const fb = document.getElementById("doctor-fb");
     opts.innerHTML = "";
-    fb.textContent = state.bugs[bug.id] ? "✅ " + t(bug.fix) : "";
+    fb.textContent = isSolved ? "✅ " + t(bug.fix) : "";
 
     t(bug.options).forEach((optTxt, i) => {
       const ob = document.createElement("button");
-      ob.className = "quiz-opt";
+      ob.className = "quiz-opt" + (isSolved && i === bug.correct ? " correct" : "");
       ob.textContent = optTxt;
       ob.onclick = () => {
         opts.querySelectorAll(".quiz-opt").forEach(x => x.classList.remove("correct", "wrong"));
@@ -1101,6 +1171,7 @@
           ob.classList.add("correct");
           fb.textContent = "🎉 " + t(bug.fix);
           state.bugs[bug.id] = true;
+          doctorShowFixed = true;
           saveState();
           updateHeader();
           renderDoctor();
@@ -1122,17 +1193,23 @@
     document.getElementById("hall-rank").textContent = `${rank} • ${xp} XP`;
 
     const bugCount = Object.keys(state.bugs).length;
+    const modPct = (idx) => modules[idx] ? Math.round(getModuleProgress(modules[idx]) * 100) : 0;
     const achs = [
-      { icon: "🧠", title: lang === "uk" ? "Майстер 6W" : "Мастер 6W", desc: lang === "uk" ? "Завершити Модуль 1" : "Завершить Модуль 1", ok: getModuleProgress(modules[0]) >= 1 },
-      { icon: "🩺", title: "Доктор схем", desc: lang === "uk" ? `Знайти всі ${bugs.length} помилок у Лабораторії` : `Найти все ${bugs.length} ошибок в Лаборатории`, ok: bugCount >= bugs.length },
-      { icon: "🚦", title: lang === "uk" ? "Володар світлофора" : "Повелитель светофора", desc: lang === "uk" ? "Завершити Модуль 2" : "Завершить Модуль 2", ok: getModuleProgress(modules[1]) >= 1 },
-      { icon: "🌈", title: lang === "uk" ? "Інженер датчиків" : "Инженер датчиков", desc: lang === "uk" ? "Завершити Модуль 3" : "Завершить Модуль 3", ok: getModuleProgress(modules[2]) >= 1 }
+      { lvl: 1, prog: `${modPct(0)}%`, icon: "🧠", title: lang === "uk" ? "Майстер 6W" : "Мастер 6W", desc: lang === "uk" ? "Завершити Модуль 1 (База інженера)" : "Завершить Модуль 1 (База инженера)", ok: modPct(0) >= 100 },
+      { lvl: 2, prog: `${bugCount}/${bugs.length}`, icon: "🩺", title: "Доктор схем", desc: lang === "uk" ? `Вилікувати всі ${bugs.length} поломок у Лабораторії` : `Вылечить все ${bugs.length} поломок в Лаборатории`, ok: bugCount >= bugs.length },
+      { lvl: 3, prog: `${modPct(1)}%`, icon: "🚦", title: lang === "uk" ? "Володар датчиків" : "Повелитель датчиков", desc: lang === "uk" ? "Завершити Модуль 2 (Кнопка, Реле, Світло)" : "Завершить Модуль 2 (Кнопка, Реле, Свет)", ok: modPct(1) >= 100 },
+      { lvl: 4, prog: `${modPct(2)}%`, icon: "⚙️", title: lang === "uk" ? "Інженер автоматики" : "Инженер автоматики", desc: lang === "uk" ? "Завершити Модуль 3 (Серва, PIR, Газ)" : "Завершить Модуль 3 (Серва, PIR, Газ)", ok: modPct(2) >= 100 }
     ];
     document.getElementById("achievements-grid").innerHTML = achs.map(a => `
       <div class="ach-card ${a.ok ? "unlocked" : ""}">
-        <div class="ach-icon">${a.icon}</div>
+        <div class="ach-card-top">
+          <span class="ach-lvl-pill">${lang === "uk" ? "Рівень" : "Уровень"} ${a.lvl}</span>
+          <span class="muted">${a.prog}</span>
+        </div>
+        <div class="ach-medallion"><div class="ach-medallion-orb">${a.icon}</div></div>
         <div class="ach-title">${a.title}</div>
         <div class="ach-desc">${a.desc}</div>
+        <div class="ach-cta-pill">${a.ok ? (lang === "uk" ? "✅ Отримано!" : "✅ Получено!") : (lang === "uk" ? "🔒 У процесі" : "🔒 В процессе")}</div>
       </div>
     `).join("");
   }
