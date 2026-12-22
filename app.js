@@ -114,14 +114,45 @@
   }
 
   // ==================== NAVIGATION & SWITCHES ====================
+  let activeLabTab = "doctor";
+
+  function switchTopPage(pageName) {
+    document.querySelectorAll(".top-tab").forEach(b => b.classList.toggle("active", b.dataset.page === pageName));
+    document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + pageName));
+  }
+
+  function switchLabTab(tabName) {
+    activeLabTab = tabName;
+    document.querySelectorAll("#lab-subtabs .level-pill").forEach(b => b.classList.toggle("active", b.dataset.labtab === tabName));
+    ["doctor", "errors", "breadboard"].forEach(k => {
+      const sec = document.getElementById("lab-sec-" + k);
+      if (sec) sec.classList.toggle("hidden", k !== tabName);
+    });
+    if (tabName === "errors" && window.ArduinoLabV8) {
+      const inp = document.getElementById("err-search-input");
+      window.ArduinoLabV8.renderErrorTranslator(lang, inp ? inp.value : "");
+    }
+  }
+
   document.querySelectorAll(".top-tab").forEach(btn => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".top-tab").forEach(b => b.classList.remove("active"));
-      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById("page-" + btn.dataset.page).classList.add("active");
+      switchTopPage(btn.dataset.page);
+      if (btn.dataset.page === "lab") syncHash(`lab=${activeLabTab}${activeLabTab === "doctor" ? "&bug=" + (activeBugIdx + 1) : ""}`);
+      else if (btn.dataset.page === "hall") syncHash("hall=1");
+      else syncHash(`module=${modules[activeModuleIdx].number}`);
     });
   });
+
+  document.querySelectorAll("#lab-subtabs .level-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      switchLabTab(btn.dataset.labtab);
+      syncHash(`lab=${btn.dataset.labtab}${btn.dataset.labtab === "doctor" ? "&bug=" + (activeBugIdx + 1) : ""}`);
+    });
+  });
+
+  function syncHash(h) {
+    try { history.replaceState(null, "", "#" + h); } catch {}
+  }
 
   document.querySelectorAll(".lang-btn").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -133,6 +164,10 @@
       renderModuleMap();
       renderDoctor();
       updateHeader();
+      if (window.ArduinoLabV8) {
+        const inp = document.getElementById("err-search-input");
+        window.ArduinoLabV8.renderErrorTranslator(lang, inp ? inp.value : "");
+      }
       if (openTask) renderOpenTask();
     });
   });
@@ -742,6 +777,37 @@
       try { await navigator.clipboard.writeText(buildPrompt(true)); } catch {}
       toast.textContent = "✅ Вопрос для Antigravity скопирован в буфер!";
     };
+
+    // V8.0: Deep link sync + Copy Link + Teacher Bar + Turn-In PNG Card
+    const modNum = modules[activeModuleIdx].number;
+    const stageKind = (st.type === "slides" ? "theory" : (st.type === "circuit" || st.type === "wire_fix" ? "scheme" : (st.type.endsWith("_sim") ? "sim" : "test")));
+    syncHash(`module=${modNum}&task=${openTask.id}&stage=${activeStageIdx + 1}&tab=${stageKind}`);
+
+    const copyTaskBtn = document.getElementById("btn-copy-task-link");
+    if (copyTaskBtn) {
+      copyTaskBtn.onclick = async () => {
+        try { await navigator.clipboard.writeText(window.location.href); } catch {}
+        toast.textContent = lang === "uk" ? "🔗 Пряме посилання на це завдання скопійовано!" : "🔗 Прямая ссылка на это задание скопирована!";
+      };
+    }
+
+    const turnInBox = document.getElementById("turnin-modal");
+    if (turnInBox) turnInBox.classList.add("hidden");
+    const turnInBtn = document.getElementById("task-turnin-png");
+    if (turnInBtn && window.ArduinoLabV8) {
+      turnInBtn.onclick = () => window.ArduinoLabV8.toggleTurnInCard({
+        taskTitle: t(openTask.title),
+        modTitle: `${modNum}. ${t(modules[activeModuleIdx].title)}`,
+        score: getTaskScore(openTask),
+        total: openTask.stages.length,
+        level: getTaskLevel(openTask),
+        lang
+      });
+    }
+
+    if (window.ArduinoLabV8) {
+      window.ArduinoLabV8.renderTeacherBar(openTask, st, lang, t);
+    }
   }
 
   // ==================== ЛАБОРАТОРИЯ: ДОКТОР СХЕМ ====================
@@ -882,7 +948,112 @@
   }
   document.querySelectorAll(".res-preset").forEach(b => b.onclick = () => showResistor(b.dataset.r));
 
+  // ==================== V8.0 DEEP LINKS ROUTER ====================
+  function openTaskById(taskId, stageNum = 1) {
+    for (let mi = 0; mi < modules.length; mi++) {
+      for (const les of modules[mi].lessons) {
+        const found = les.tasks.find(tk => tk.id === taskId);
+        if (found) {
+          activeModuleIdx = mi;
+          switchTopPage("course");
+          renderSidebar();
+          renderModuleMap();
+          openTask = found;
+          activeStageIdx = Math.max(0, Math.min(found.stages.length - 1, stageNum - 1));
+          document.getElementById("module-map-view").classList.add("hidden");
+          document.getElementById("task-detail-view").classList.remove("hidden");
+          renderOpenTask();
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function applyHashRoute() {
+    const raw = (window.location.hash || "").replace(/^#/, "");
+    if (!raw) return;
+    const params = new URLSearchParams(raw);
+
+    if (params.has("hall")) {
+      switchTopPage("hall");
+      return;
+    }
+    if (params.has("lab")) {
+      switchTopPage("lab");
+      const tab = params.get("lab");
+      if (["doctor", "errors", "breadboard"].includes(tab)) switchLabTab(tab);
+      if (params.has("bug")) {
+        const b = parseInt(params.get("bug"), 10);
+        if (b >= 1 && b <= bugs.length) { activeBugIdx = b - 1; renderDoctor(); }
+      }
+      return;
+    }
+    if (params.has("task")) {
+      openTaskById(params.get("task"), parseInt(params.get("stage") || "1", 10));
+      return;
+    }
+    if (params.has("lesson")) {
+      // Дружелюбный Deep Link для презентаций: #lesson=1&part=A&tab=scheme (или theory / sim / test)
+      const modIdx = Math.max(0, Math.min(modules.length - 1, (parseInt(params.get("module") || "1", 10)) - 1));
+      const lesNum = parseInt(params.get("lesson") || "1", 10);
+      const part = (params.get("part") || "").toUpperCase();
+      const tab = (params.get("tab") || "").toLowerCase();
+      const mod = modules[modIdx];
+      const les = mod.lessons[Math.max(0, Math.min(mod.lessons.length - 1, lesNum - 1))];
+      if (les) {
+        let targetTask = les.tasks[0];
+        let targetStage = 1;
+        if (tab === "theory") {
+          targetTask = les.tasks.find(x => x.kind === "theory") || targetTask;
+        } else if (tab === "scheme" || tab === "sim" || tab === "test") {
+          const wantTypes = tab === "scheme" ? ["circuit", "wire_fix", "anatomy", "component_anatomy"]
+            : (tab === "sim" ? ["pwm_sim", "serial_sim", "servo_sim", "lcd_sim", "seg7_sim", "keypad_sim"]
+            : ["code_fix", "quiz_single", "multi_trap", "match"]);
+          outer: for (const tk of les.tasks) {
+            if (part === "B" && tk.level === "base" && tk.kind === "theory") continue;
+            for (let si = 0; si < tk.stages.length; si++) {
+              if (wantTypes.includes(tk.stages[si].type)) { targetTask = tk; targetStage = si + 1; break outer; }
+            }
+          }
+        }
+        openTaskById(targetTask.id, targetStage);
+        return;
+      }
+    }
+    if (params.has("module")) {
+      const m = parseInt(params.get("module"), 10);
+      if (m >= 1 && m <= modules.length) {
+        activeModuleIdx = m - 1;
+        switchTopPage("course");
+        closeTask(); renderSidebar(); renderModuleMap();
+      }
+    }
+  }
+
+  window.addEventListener("hashchange", applyHashRoute);
+
+  const copyLabBtn = document.getElementById("btn-copy-lab-link");
+  if (copyLabBtn) {
+    copyLabBtn.onclick = async () => {
+      syncHash(`lab=${activeLabTab}${activeLabTab === "doctor" ? "&bug=" + (activeBugIdx + 1) : ""}`);
+      try { await navigator.clipboard.writeText(window.location.href); } catch {}
+      copyLabBtn.textContent = lang === "uk" ? "✅ Скопійовано!" : "✅ Скопировано!";
+      setTimeout(() => { copyLabBtn.textContent = lang === "uk" ? "🔗 Копіювати посилання" : "🔗 Копировать ссылку"; }, 1800);
+    };
+  }
+
+  const errSearch = document.getElementById("err-search-input");
+  if (errSearch && window.ArduinoLabV8) {
+    errSearch.addEventListener("input", () => window.ArduinoLabV8.renderErrorTranslator(lang, errSearch.value));
+  }
+
   // Boot
+  if (window.ArduinoLabV8) {
+    window.ArduinoLabV8.initThemeToggle();
+    window.ArduinoLabV8.initTeacherMode(() => { if (openTask) renderOpenTask(); });
+    window.ArduinoLabV8.renderErrorTranslator(lang, "");
+  }
   applyStaticI18n();
   renderSidebar();
   renderModuleMap();
@@ -890,4 +1061,5 @@
   updateHeader();
   buildBreadboardTrainer();
   showResistor("220");
+  applyHashRoute();
 })();

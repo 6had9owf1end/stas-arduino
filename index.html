@@ -31,6 +31,8 @@
           <button class="track-btn" data-track="python">🐍 Python</button>
         </div>
         <div class="xp-pill" id="header-xp">0 XP</div>
+        <button class="icon-toggle-btn" id="btn-theme-toggle" title="Светлая / Тёмная тема">🌙</button>
+        <button class="icon-toggle-btn" id="btn-teacher-toggle" title="Режим преподавателя">🔒</button>
       </div>
     </div>
   </header>
@@ -91,16 +93,22 @@
               <div class="task-progress-chip" id="task-score-chip">0/1</div>
             </div>
 
-            <h2 id="task-title" class="task-heading"></h2>
+            <div class="task-head-row">
+              <h2 id="task-title" class="task-heading"></h2>
+              <button class="btn-copy-link" id="btn-copy-task-link" title="Скопировать прямую ссылку на задание">🔗 Копировать ссылку</button>
+            </div>
+            <div id="teacher-bar" class="teacher-bar hidden"></div>
             <div id="stage-mount"></div>
 
             <div class="task-footer">
               <div class="help-inline">
                 <button class="btn btn-outline" id="task-ask-gemini" data-i18n="ask_gemini">✨ Помощь в Gemini</button>
                 <button class="btn btn-outline" id="task-copy-agy" data-i18n="ask_agy">🚀 Для Antigravity</button>
+                <button class="btn btn-outline btn-turnin" id="task-turnin-png">📸 Карточка результата (PNG)</button>
               </div>
               <button class="btn btn-primary" id="btn-next-stage">Дальше →</button>
             </div>
+            <div id="turnin-modal" class="turnin-card-box hidden"></div>
             <div class="toast" id="task-toast"></div>
           </div>
         </div>
@@ -109,9 +117,15 @@
 
     <!-- ==================== PAGE 2: ЛАБОРАТОРИЯ ==================== -->
     <section id="page-lab" class="page">
+      <div class="lab-subtabs" id="lab-subtabs">
+        <button class="level-pill active" data-labtab="doctor">🩺 Доктор схем (12 кейсов)</button>
+        <button class="level-pill" data-labtab="errors">🛠️ Переводчик ошибок C++</button>
+        <button class="level-pill" data-labtab="breadboard">🧪 Макетка и Резисторы</button>
+        <button class="btn-copy-link" id="btn-copy-lab-link" style="margin-left:auto;">🔗 Копировать ссылку</button>
+      </div>
       <div class="lab-stack">
         <!-- 1. ДОКТОР СХЕМ (Найди ошибку до Tinkercad!) -->
-        <div class="panel-card doctor-card">
+        <div class="panel-card doctor-card" id="lab-sec-doctor">
           <div class="doctor-head">
             <div>
               <h2 data-i18n="doc_title">🩺 Доктор схем — Найди ошибку до запуска в Tinkercad!</h2>
@@ -126,7 +140,16 @@
           <div class="quiz-exp" id="doctor-fb" style="margin-top:10px;font-size:0.94rem;"></div>
         </div>
 
-        <!-- 2. ТРЕНАЖЁР МАКЕТКИ -->
+        <!-- 2. ПЕРЕВОДЧИК ОШИБОК TINKERCAD C++ (V8.0) -->
+        <div class="panel-card hidden" id="lab-sec-errors">
+          <h2 id="err-tr-title">🛠️ Переводчик ошибок Tinkercad C++</h2>
+          <p class="muted" id="err-tr-sub">Вставь или начни вводить красную ошибку из консоли Tinkercad / Arduino IDE — объясню простыми словами и покажу, как починить!</p>
+          <input type="search" id="err-search-input" class="err-search-input" placeholder="Например: expected ';', was not declared, redefinition, expected '}'..." />
+          <div id="err-list" class="err-list"></div>
+        </div>
+
+        <!-- 3. ТРЕНАЖЁР МАКЕТКИ И РЕЗИСТОРЫ -->
+        <div class="hidden" id="lab-sec-breadboard">
         <div class="panel-card">
           <h2 data-i18n="bb_title">🧪 Интерактивный тренажёр макетной платы (830 точек)</h2>
           <p class="muted" data-i18n="bb_sub">Кликни по любой дырочке — зелёным подсветятся все контакты, соединённые с ней внутри!</p>
@@ -143,6 +166,7 @@
             <button class="btn btn-outline res-preset" data-r="10000">10 кОм</button>
           </div>
           <div class="res-visual" id="res-visual"></div>
+        </div>
         </div>
       </div>
     </section>
@@ -171,6 +195,7 @@
   <script src="textbook-content.js"></script>
   <script src="pro-challenges.js"></script>
   <script src="schematic-engine.js"></script>
+  <script src="v8-features.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
