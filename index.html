@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ArduinoLab — Интерактивный курс электроники</title>
+  <meta name="theme-color" content="#7c3aed" />
+  <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -31,6 +33,7 @@
           <button class="track-btn" data-track="python" data-i18n="track_python">🐍 Python → C++</button>
         </div>
         <div class="xp-pill" id="header-xp">0 XP</div>
+        <button class="btn-mentor-sos" id="btn-mentor-open" data-i18n="mentor_btn">🆘 Не работает</button>
         <button class="icon-toggle-btn" id="btn-theme-toggle" title="Светлая / Тёмная тема">🌙</button>
         <button class="icon-toggle-btn" id="btn-teacher-toggle" title="Режим преподавателя">🔒</button>
       </div>
@@ -196,6 +199,10 @@
     </section>
   </main>
 
+  <div id="mentor-modal" class="mentor-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="mentor-dialog" id="mentor-dialog"></div>
+  </div>
+
   <script src="lab-doctor.js"></script>
   <script src="slide-visuals.js"></script>
   <script src="component-lab.js"></script>
@@ -208,5 +215,12 @@
   <script src="schematic-engine.js"></script>
   <script src="v8-features.js"></script>
   <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>

@@ -1,0 +1,22 @@
+{
+  "name": "ArduinoLab — Інтерактивний курс електроніки",
+  "short_name": "ArduinoLab",
+  "description": "Интерактивный оффлайн-курс Arduino + Tinkercad (6 модулей, 23 темы, 48 заданий по схемам, Доктор схем и симуляторы).",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "extension/icons/icon128.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    },
+    {
+      "src": "extension/icons/icon48.png",
+      "sizes": "48x48",
+      "type": "image/png"
+    }
+  ]
+}

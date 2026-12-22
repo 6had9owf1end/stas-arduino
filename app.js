@@ -36,7 +36,8 @@
       track_scratch: "🧩 Scratch (Блоки)",
       track_python: "🐍 Python → C++",
       prog_full: "🎓 Полный курс (23)",
-      prog_camp: "🏕️ Лагерь (10 ур.)"
+      prog_camp: "🏕️ Лагерь (10 ур.)",
+      mentor_btn: "🆘 Не работает"
     },
     uk: {
       nav_course: "Курс", nav_lab: "Лабораторія", nav_hall: "Зал слави",
@@ -66,7 +67,8 @@
       track_scratch: "🧩 Scratch (Блоки)",
       track_python: "🐍 Python → C++",
       prog_full: "🎓 Повний курс (23)",
-      prog_camp: "🏕️ Табір (10 ур.)"
+      prog_camp: "🏕️ Табір (10 ур.)",
+      mentor_btn: "🆘 Не працює"
     }
   };
 
@@ -1433,6 +1435,10 @@
   if (window.ArduinoLabV8) {
     window.ArduinoLabV8.initThemeToggle();
     window.ArduinoLabV8.initTeacherMode(() => { if (openTask) renderOpenTask(); });
+    window.ArduinoLabV8.initSmartMentor(() => lang, (hashStr) => {
+      window.location.hash = hashStr;
+      applyHashRoute();
+    });
     window.ArduinoLabV8.renderErrorTranslator(lang, "");
   }
   applyStaticI18n();

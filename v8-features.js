@@ -11,6 +11,75 @@ window.ArduinoLabV8 = (function () {
   const NAME_KEY = "arduinolab_student_name";
   let teacherMode = false;
   let hideHints = false;
+  let timerTotalSec = 600;
+  let timerLeftSec = 600;
+  let timerRunning = false;
+  let timerInterval = null;
+
+  function fmtTime(sec) {
+    const s = Math.max(0, sec);
+    const mm = String(Math.floor(s / 60)).padStart(2, "0");
+    const ss = String(s % 60).padStart(2, "0");
+    return `${mm}:${ss}`;
+  }
+
+  function beepDone() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(440, ctx.currentTime);
+      osc.frequency.linearRampToValueAtTime(660, ctx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.28);
+    } catch {}
+  }
+
+  function syncTimerUI() {
+    const disp = document.getElementById("tt-disp");
+    const toggle = document.getElementById("tt-toggle");
+    if (disp) {
+      disp.textContent = fmtTime(timerLeftSec);
+      disp.classList.toggle("urgent", timerLeftSec <= 30 && timerLeftSec > 0);
+    }
+    if (toggle) {
+      toggle.textContent = timerRunning ? "⏸" : "▶";
+      toggle.classList.toggle("active", timerRunning);
+    }
+  }
+
+  function stopTimer() {
+    timerRunning = false;
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    syncTimerUI();
+  }
+
+  function startTimer() {
+    if (timerLeftSec <= 0) timerLeftSec = timerTotalSec;
+    if (timerRunning) return;
+    timerRunning = true;
+    timerInterval = setInterval(() => {
+      timerLeftSec--;
+      if (timerLeftSec <= 0) {
+        timerLeftSec = 0;
+        stopTimer();
+        beepDone();
+      } else {
+        syncTimerUI();
+      }
+    }, 1000);
+    syncTimerUI();
+  }
 
   // ==================== 1. THEME (LIGHT DEFAULT / DARK TOGGLE) ====================
   function applyTheme(theme) {
@@ -63,14 +132,38 @@ window.ArduinoLabV8 = (function () {
     }
     bar.classList.remove("hidden");
     const hasSolution = stage && (stage.mustContain || stage.code || stage.correct !== undefined);
+    const minLbl = lang === "uk" ? "хв" : "мин";
     bar.innerHTML = `
       <span>👨‍🏫 ${lang === "uk" ? "Режим викладача" : "Режим преподавателя"}</span>
       <button class="btn btn-outline" id="tb-blur" style="padding:5px 10px;font-size:0.8rem;">
         ${hideHints ? (lang === "uk" ? "👁 Показати підказки" : "👁 Показать подсказки") : (lang === "uk" ? "🙈 Сховати підказки (для екрана)" : "🙈 Скрыть подсказки (для экрана)")}
       </button>
       ${hasSolution ? `<button class="btn btn-outline" id="tb-ans" style="padding:5px 10px;font-size:0.8rem;">💻 ${lang === "uk" ? "Еталонна відповідь" : "Эталонный ответ"}</button>` : ""}
+      <div class="teacher-timer-box" aria-label="${lang === "uk" ? "Таймер етапу" : "Таймер этапа"}">
+        <button type="button" class="tt-btn ${timerTotalSec === 300 ? "active" : ""}" data-min="5">5 ${minLbl}</button>
+        <button type="button" class="tt-btn ${timerTotalSec === 600 ? "active" : ""}" data-min="10">10 ${minLbl}</button>
+        <button type="button" class="tt-btn ${timerTotalSec === 900 ? "active" : ""}" data-min="15">15 ${minLbl}</button>
+        <span class="tt-display ${timerLeftSec <= 30 && timerLeftSec > 0 ? "urgent" : ""}" id="tt-disp">${fmtTime(timerLeftSec)}</span>
+        <button type="button" class="tt-btn ${timerRunning ? "active" : ""}" id="tt-toggle" title="${lang === "uk" ? "Старт / Пауза" : "Старт / Пауза"}">${timerRunning ? "⏸" : "▶"}</button>
+        <button type="button" class="tt-btn" id="tt-reset" title="${lang === "uk" ? "Скинути" : "Сбросить"}">↺</button>
+      </div>
       <div id="tb-sol-box" class="hidden" style="width:100%;margin-top:6px;"></div>
     `;
+    bar.querySelectorAll(".tt-btn[data-min]").forEach((pBtn) => {
+      pBtn.onclick = () => {
+        const m = parseInt(pBtn.dataset.min, 10);
+        stopTimer();
+        timerTotalSec = m * 60;
+        timerLeftSec = m * 60;
+        bar.querySelectorAll(".tt-btn[data-min]").forEach((x) => x.classList.toggle("active", x === pBtn));
+        syncTimerUI();
+      };
+    });
+    const ttToggle = bar.querySelector("#tt-toggle");
+    if (ttToggle) ttToggle.onclick = () => (timerRunning ? stopTimer() : startTimer());
+    const ttReset = bar.querySelector("#tt-reset");
+    if (ttReset) ttReset.onclick = () => { stopTimer(); timerLeftSec = timerTotalSec; syncTimerUI(); };
+
     bar.querySelector("#tb-blur").onclick = () => {
       hideHints = !hideHints;
       document.body.classList.toggle("teacher-hide-hints", hideHints);
@@ -442,9 +535,390 @@ window.ArduinoLabV8 = (function () {
     `;
   }
 
+  // ==================== 6. OFFLINE SMART MENTOR (2–3 CLICKS, RU/UA) ====================
+  const MENTOR_TREE = [
+    {
+      id: "led",
+      label: { ru: "💡 Светодиод (LED) не горит / взорвался 💥 / еле светится", uk: "💡 Світлодіод (LED) не горить / вибухнув 💥 / ледь світиться" },
+      sub: [
+        {
+          id: "led_boom",
+          label: { ru: "💥 Иконка взрыва в Tinkercad", uk: "💥 Іконка вибуху у Tinkercad" },
+          steps: {
+            ru: [
+              "Поставь защитный резистор 220 Ω (без него ток 5 В сжигает светодиод).",
+              "Проверь, чтобы резистор перешагивал центральную канавку (например, E11 → F11), а не стоял в одном столбике A11–E11.",
+              "Убедись, что в настройках резистора Tinkercad выбраны «Ом» (Ω), а не «кОм»."
+            ],
+            uk: [
+              "Постав захисний резистор 220 Ω (без нього струм 5 В спалює світлодіод).",
+              "Перевір, щоб резистор переступав центральну канавку (наприклад, E11 → F11), а не стояв в одному стовпчику A11–E11.",
+              "Переконайся, що в налаштуваннях резистора Tinkercad обрано «Ом» (Ω), а не «кОм»."
+            ]
+          },
+          tip: { ru: "Если LED взорвался — проблема всегда в защите по току!", uk: "Якщо LED вибухнув — проблема завжди у захисті за струмом!" },
+          linkHash: "lab=doctor&bug=1",
+          linkLabel: { ru: "🩺 Открыть разбор в Докторе схем", uk: "🩺 Відкрити розбір у Докторі схем" }
+        },
+        {
+          id: "led_off",
+          label: { ru: "🌑 Вообще не горит", uk: "🌑 Взагалі не горить" },
+          steps: {
+            ru: [
+              "Проверь полярность LED: длинная ножка (анод +) идёт к сигналу, короткая (катод −) — к GND.",
+              "Убедись, что чёрный провод GND подключён от Arduino к синей шине (−), и проверь разрыв шины после 25-го столбца на макетке 830.",
+              "Сверь номер пина на макетке (например, D13) с номером пина в коде или блоках."
+            ],
+            uk: [
+              "Перевір полярність LED: довга ніжка (анод +) йде до сигналу, коротка (катод −) — до GND.",
+              "Переконайся, що чорний дріт GND підключено від Arduino до синьої шини (−), і перевір розрив шини після 25-го стовпчика на макетці 830.",
+              "Звір номер піна на макетці (наприклад, D13) із номером піна в коді або блоках."
+            ]
+          },
+          tip: { ru: "Поменял ножки LED местами? Ничего страшного — просто разверни его!", uk: "Поміняв ніжки LED місцями? Нічого страшного — просто розверни його!" },
+          linkHash: "lab=doctor&bug=4",
+          linkLabel: { ru: "🩺 Проверить кейс с разрывом шины", uk: "🩺 Перевірити кейс із розривом шини" }
+        },
+        {
+          id: "led_dim",
+          label: { ru: "🕯 Светится еле-еле", uk: "🕯 Світиться ледь-ледь" },
+          steps: {
+            ru: [
+              "Кликни по резистору в Tinkercad и переключи «кОм» на «Ом» — введи 220.",
+              "Проверь цветные полоски на реальном резисторе: для 220 Ω должно быть Красный–Красный–Коричневый.",
+              "Убедись, что не поставил резистор 10 кОм (для фоторезистора) вместо 220 Ω."
+            ],
+            uk: [
+              "Клікни по резистору у Tinkercad і перемкни «кОм» на «Ом» — введи 220.",
+              "Перевір кольорові смужки на реальному резисторі: для 220 Ω має бути Червоний–Червоний–Коричневий.",
+              "Переконайся, що не поставив резистор 10 кОм (для фоторезистора) замість 220 Ω."
+            ]
+          },
+          tip: { ru: "Резистор 1 кОм пропускает в 4.5 раза меньше тока, чем 220 Ω!", uk: "Резистор 1 кОм пропускає у 4.5 раза менше струму, ніж 220 Ω!" },
+          linkHash: "lab=doctor&bug=3",
+          linkLabel: { ru: "🩺 Открыть кейс про 1 кОм", uk: "🩺 Відкрити кейс про 1 кОм" }
+        }
+      ]
+    },
+    {
+      id: "code",
+      label: { ru: "💻 Красная ошибка в коде C++", uk: "💻 Червона помилка в коді C++" },
+      sub: [
+        {
+          id: "code_semi",
+          label: { ru: "expected ';' или expected '}'", uk: "expected ';' або expected '}'" },
+          steps: {
+            ru: [
+              "Посмотри на строчку ВЫШЕ указанной: в C++ почти каждая команда заканчивается точкой с запятой «;».",
+              "Посчитай пары скобок: каждой открывающей «{» нужна закрывающая «}», каждой «(» — своя «)».",
+              "Проверь, нет ли лишней «;» сразу после void loop() или if (...)."
+            ],
+            uk: [
+              "Поглянь на рядок ВИЩЕ зазначеного: у C++ майже кожна команда закінчується крапкою з комою «;».",
+              "Порахуй пари дужок: кожній «{» потрібна «}», кожній «(» — своя «)».",
+              "Перевір, чи немає зайвої «;» одразу після void loop() або if (...)."
+            ]
+          },
+          tip: { ru: "9 из 10 ошибок новичков — это забытая «;» или «}»!", uk: "9 із 10 помилок новачків — це забута «;» або «}»!" },
+          linkHash: "lab=errors",
+          linkLabel: { ru: "🛠️ Открыть Переводчик ошибок C++", uk: "🛠️ Відкрити Перекладач помилок C++" }
+        },
+        {
+          id: "code_decl",
+          label: { ru: "was not declared или stray '\\320'", uk: "was not declared або stray '\\320'" },
+          steps: {
+            ru: [
+              "Проверь регистр букв: в C++ важно писать digitalWrite, pinMode, HIGH, LOW (high ≠ HIGH).",
+              "Проверь, нет ли в коде кириллических букв (например, русской «с» вместо латинской 'c') или фигурных кавычек.",
+              "Убедись, что каждая переменная объявлена (например, int pin = 13;)."
+            ],
+            uk: [
+              "Перевір регістр літер: у C++ важливо писати digitalWrite, pinMode, HIGH, LOW (high ≠ HIGH).",
+              "Перевір, чи немає в коді кириличних літер (наприклад, «с» замість латинської 'c') або фігурних лапок.",
+              "Переконайся, що кожна змінна оголошена (наприклад, int pin = 13;)."
+            ]
+          },
+          tip: { ru: "Переключи раскладку на английский (EN) перед тем, как печатать код!", uk: "Перемкни розкладку на англійську (EN) перед тим, як друкувати код!" },
+          linkHash: "lab=errors",
+          linkLabel: { ru: "🛠️ Открыть Переводчик ошибок C++", uk: "🛠️ Відкрити Перекладач помилок C++" }
+        },
+        {
+          id: "code_redef",
+          label: { ru: "redefinition of loop или нет setup", uk: "redefinition of loop або немає setup" },
+          steps: {
+            ru: [
+              "В скетче Arduino должны быть ровно ОДНА функция void setup() и ОДНА void loop().",
+              "Если вставлял новый код — сначала выдели и удали весь старый код (Ctrl+A → Delete).",
+              "Убедись, что не удалил случайно заголовки setup() или loop()."
+            ],
+            uk: [
+              "У скетчі Arduino мають бути рівно ОДНА функція void setup() і ОДНА void loop().",
+              "Якщо вставляв новий код — спочатку виділи й видали весь старий код (Ctrl+A → Delete).",
+              "Переконайся, що не видалив випадково заголовки setup() або loop()."
+            ]
+          },
+          tip: { ru: "Правило: один проект = один setup() + один loop()!", uk: "Правило: один проєкт = один setup() + один loop()!" },
+          linkHash: "lab=errors",
+          linkLabel: { ru: "🛠️ Открыть Переводчик ошибок C++", uk: "🛠️ Відкрити Перекладач помилок C++" }
+        }
+      ]
+    },
+    {
+      id: "input",
+      label: { ru: "🔘 Кнопка, фоторезистор или потенциометр не работают", uk: "🔘 Кнопка, фоторезистор або потенціометр не працюють" },
+      sub: [
+        {
+          id: "in_btn",
+          label: { ru: "Кнопка «нажата» всегда или скачет", uk: "Кнопка «натиснута» завжди або стрибає" },
+          steps: {
+            ru: [
+              "Подключи провода к кнопке по ДИАГОНАЛИ (например, столбец 8 и столбец 10), а не к одной стороне.",
+              "В setup() укажи pinMode(4, INPUT_PULLUP); вместо обычного INPUT.",
+              "Помни: с INPUT_PULLUP нажатая кнопка выдаёт LOW, а отпущенная — HIGH."
+            ],
+            uk: [
+              "Підключи дроти до кнопки по ДІАГОНАЛІ (наприклад, стовпчик 8 і стовпчик 10), а не до однієї сторони.",
+              "У setup() вкажи pinMode(4, INPUT_PULLUP); замість звичайного INPUT.",
+              "Пам'ятай: з INPUT_PULLUP натиснута кнопка видає LOW, а відпущена — HIGH."
+            ]
+          },
+          tip: { ru: "Диагональ кнопки + INPUT_PULLUP = никаких ложных нажатий!", uk: "Діагональ кнопки + INPUT_PULLUP = жодних хибних натискань!" },
+          linkHash: "lab=doctor&bug=6",
+          linkLabel: { ru: "🩺 Открыть кейс про кнопку", uk: "🩺 Відкрити кейс про кнопку" }
+        },
+        {
+          id: "in_pot",
+          label: { ru: "Потенциометр / фоторезистор всегда 0 или 1023", uk: "Потенціометр / фоторезистор завжди 0 або 1023" },
+          steps: {
+            ru: [
+              "У потенциометра сигнал на A0 снимай строго со СРЕДНЕЙ ножки (S), а крайние подключай к +5V и GND.",
+              "Для фоторезистора обязательно поставь второй резистор 10 кОм на GND (делитель напряжения).",
+              "Проверь в Serial.println(analogRead(A0)), что число плавно меняется от 0 до 1023."
+            ],
+            uk: [
+              "У потенціометра сигнал на A0 знімай суворо із СЕРЕДНЬОЇ ніжки (S), а крайні підключай до +5V та GND.",
+              "Для фоторезистора обов'язково постав другий резистор 10 кОм на GND (дільник напруги).",
+              "Перевір у Serial.println(analogRead(A0)), що число плавно змінюється від 0 до 1023."
+            ]
+          },
+          tip: { ru: "AnalogRead всегда работает только на пинах A0–A5!", uk: "AnalogRead завжди працює лише на пінах A0–A5!" },
+          linkHash: "lab=doctor&bug=8",
+          linkLabel: { ru: "🩺 Открыть кейс про потенциометр", uk: "🩺 Відкрити кейс про потенціометр" }
+        },
+        {
+          id: "in_sonar",
+          label: { ru: "Ультразвук HC-SR04 всегда 0 см", uk: "Ультразвук HC-SR04 завжди 0 см" },
+          steps: {
+            ru: [
+              "Проверь, не перепутаны ли провода Trig (передатчик, OUTPUT) и Echo (приёмник, INPUT) — сверь номера пинов с кодом.",
+              "Убедись, что VCC подключён к +5V, а GND — к синей шине (−).",
+              "Не ставь препятствие ближе 2 см — датчик видит только от 2 до 400 см."
+            ],
+            uk: [
+              "Перевір, чи не переплутані дроти Trig (передавач, OUTPUT) і Echo (приймач, INPUT) — звір номери пінів із кодом.",
+              "Переконайся, що VCC підключено до +5V, а GND — до синьої шини (−).",
+              "Не став перешкоду ближче 2 см — датчик бачить лише від 2 до 400 см."
+            ]
+          },
+          tip: { ru: "Формула расстояния: cm = duration / 58;", uk: "Формула відстані: cm = duration / 58;" },
+          linkHash: "lab=doctor&bug=10",
+          linkLabel: { ru: "🩺 Открыть кейс про HC-SR04", uk: "🩺 Відкрити кейс про HC-SR04" }
+        }
+      ]
+    },
+    {
+      id: "act",
+      label: { ru: "⚙️ Серва SG90 дёргается или реле работает наоборот", uk: "⚙️ Серва SG90 сіпається або реле працює навпаки" },
+      sub: [
+        {
+          id: "act_servo",
+          label: { ru: "Серва SG90 не крутится / перезагружает плату", uk: "Серва SG90 не крутиться / перезавантажує плату" },
+          steps: {
+            ru: [
+              "Проверь цвета SG90: Коричневый = GND, Красный (ВСЕГДА в центре!) = +5V, Оранжевый = сигнал ~D9.",
+              "Убедись, что в setup() вызвана команда gate.attach(9);.",
+              "Задавай угол от 0 до 180 градусов (gate.write(90);)."
+            ],
+            uk: [
+              "Перевір кольори SG90: Коричневий = GND, Червоний (ЗАВЖДИ в центрі!) = +5V, Помаранчевий = сигнал ~D9.",
+              "Переконайся, що в setup() викликано команду gate.attach(9);.",
+              "Задавай кут від 0 до 180 градусів (gate.write(90);)."
+            ]
+          },
+          tip: { ru: "Никогда не меняй местами коричневый и красный провода питания!", uk: "Ніколи не міняй місцями коричневий і червоний дроти живлення!" },
+          linkHash: "lab=doctor&bug=9",
+          linkLabel: { ru: "🩺 Открыть кейс про SG90", uk: "🩺 Відкрити кейс про SG90" }
+        },
+        {
+          id: "act_relay",
+          label: { ru: "Реле не щёлкает или лампа работает наоборот", uk: "Реле не клацає або лампа працює навпаки" },
+          steps: {
+            ru: [
+              "Проверь, что модуль реле получил +5V и GND (катушке нужна энергия для щелчка).",
+              "Если лампа горит при LOW и гаснет при HIGH — переставь провод нагрузки с клеммы NC на NO.",
+              "Проверь совпадение сигнального пина (например, D12) с кодом."
+            ],
+            uk: [
+              "Перевір, що модуль реле отримав +5V і GND (котушці потрібна енергія для клацання).",
+              "Якщо лампа горить при LOW і гасне при HIGH — перестав дріт навантаження з клеми NC на NO.",
+              "Перевір збіг сигнального піна (наприклад, D12) із кодом."
+            ]
+          },
+          tip: { ru: "NO = Normally Open (включается по команде).", uk: "NO = Normally Open (вмикається за командою)." },
+          linkHash: "lab=doctor&bug=7",
+          linkLabel: { ru: "🩺 Открыть кейс про реле", uk: "🩺 Відкрити кейс про реле" }
+        }
+      ]
+    },
+    {
+      id: "lcd",
+      label: { ru: "📟 Экран LCD 1602 (I2C) синий без букв", uk: "📟 Екран LCD 1602 (I2C) синій без літер" },
+      steps: {
+        ru: [
+          "Проверь шину I2C на Arduino Uno: SDA строго в A4, SCL строго в A5 (не перепутай их местами!).",
+          "На реальной плате чуть покрути синий винт контраста (потенциометр) на задней стороне I2C-платки.",
+          "Проверь адрес экрана в коде (обычно 0x27, иногда 0x3F) и наличие lcd.backlight();."
+        ],
+        uk: [
+          "Перевір шину I2C на Arduino Uno: SDA суворо в A4, SCL суворо в A5 (не переплутай їх місцями!).",
+          "На реальній платі трохи покрути синій гвинт контрасту (потенціометр) на задній стороні I2C-платки.",
+          "Перевір адресу екрана в коді (зазвичай 0x27, іноді 0x3F) і наявність lcd.backlight();."
+        ]
+      },
+      tip: { ru: "Правило памяти: D (Data) = A4, C (Clock) = A5!", uk: "Правило пам'яті: D (Data) = A4, C (Clock) = A5!" },
+      linkHash: "lab=doctor&bug=11",
+      linkLabel: { ru: "🩺 Открыть кейс про LCD I2C", uk: "🩺 Відкрити кейс про LCD I2C" }
+    },
+    {
+      id: "hw",
+      label: { ru: "🔌 Реальная плата не прошивается / не видна по USB", uk: "🔌 Реальна плата не прошивається / не видно по USB" },
+      steps: {
+        ru: [
+          "Отключи любые провода от пинов D0 (RX) и D1 (TX) — они нужны для загрузки программы по USB!",
+          "В Arduino IDE проверь меню Tools → Board (Arduino Uno) и выбери правильный COM-порт.",
+          "Вытащи USB-кабель (держись за пластиковый корпус, не за провод!), проверь, нет ли замыкания 5V ↔ GND, и подключи обратно."
+        ],
+        uk: [
+          "Відключи будь-які дроти від пінів D0 (RX) і D1 (TX) — вони потрібні для завантаження програми по USB!",
+          "В Arduino IDE перевір меню Tools → Board (Arduino Uno) та обери правильний COM-порт.",
+          "Витягни USB-кабель (тримайся за пластиковий корпус, не за дріт!), перевір, чи немає замикання 5V ↔ GND, і підключи знову."
+        ]
+      },
+      tip: { ru: "Для двух Arduino всегда соединяй общую землю GND ↔ GND!", uk: "Для двох Arduino завжди з'єднуй спільну землю GND ↔ GND!" },
+      linkHash: "lab=doctor&bug=12",
+      linkLabel: { ru: "🩺 Открыть кейс про 2 Arduino", uk: "🩺 Відкрити кейс про 2 Arduino" }
+    }
+  ];
+
+  function initSmartMentor(getLang, onNavigateHash) {
+    const openBtn = document.getElementById("btn-mentor-open");
+    const backdrop = document.getElementById("mentor-modal");
+    const dialog = document.getElementById("mentor-dialog");
+    if (!openBtn || !backdrop || !dialog) return;
+
+    let selectedCat = null;
+    let selectedLeaf = null;
+
+    function close() {
+      backdrop.classList.add("hidden");
+    }
+
+    function render() {
+      const lang = getLang ? getLang() : "ru";
+      const uk = lang === "uk";
+      const title = uk ? "🆘 Офлайн «Розумний Ментор»" : "🆘 Оффлайн «Умный Ментор»";
+      const closeBtn = `<button type="button" class="mentor-close" id="mn-close" aria-label="${uk ? "Закрити" : "Закрыть"}">✕</button>`;
+
+      if (selectedLeaf) {
+        dialog.innerHTML = `
+          <div class="mentor-head">
+            <h3 style="margin:0;">${title}</h3>
+            ${closeBtn}
+          </div>
+          <div style="font-weight:800;font-size:1rem;margin-bottom:6px;">${selectedLeaf.label[lang]}</div>
+          <ol class="mentor-steps">
+            ${selectedLeaf.steps[lang].map((st) => `<li>${st}</li>`).join("")}
+          </ol>
+          <div class="mentor-tip">💡 ${selectedLeaf.tip[lang]}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" class="btn btn-primary" id="mn-goto">${selectedLeaf.linkLabel[lang]}</button>
+            <button type="button" class="btn btn-outline" id="mn-back">← ${uk ? "Назад" : "Назад"}</button>
+            <button type="button" class="btn btn-outline" id="mn-home">↺ ${uk ? "Спочатку" : "Сначала"}</button>
+          </div>
+        `;
+        dialog.querySelector("#mn-goto").onclick = () => {
+          close();
+          if (onNavigateHash) onNavigateHash(selectedLeaf.linkHash);
+        };
+        dialog.querySelector("#mn-back").onclick = () => {
+          if (selectedCat && selectedCat.sub) { selectedLeaf = null; } else { selectedCat = null; selectedLeaf = null; }
+          render();
+        };
+        dialog.querySelector("#mn-home").onclick = () => { selectedCat = null; selectedLeaf = null; render(); };
+      } else if (selectedCat && selectedCat.sub) {
+        dialog.innerHTML = `
+          <div class="mentor-head">
+            <h3 style="margin:0;">${title}</h3>
+            ${closeBtn}
+          </div>
+          <p class="muted" style="margin:0 0 10px;">${selectedCat.label[lang]} — ${uk ? "уточни симптом:" : "уточни симптом:"}</p>
+          <div class="mentor-grid">
+            ${selectedCat.sub.map((s) => `<button type="button" class="mentor-choice" data-sub="${s.id}">${s.label[lang]}</button>`).join("")}
+          </div>
+          <div style="margin-top:12px;">
+            <button type="button" class="btn btn-outline" id="mn-back">← ${uk ? "Назад до симптомів" : "Назад к симптомам"}</button>
+          </div>
+        `;
+        dialog.querySelectorAll(".mentor-choice").forEach((b) => {
+          b.onclick = () => {
+            selectedLeaf = selectedCat.sub.find((x) => x.id === b.dataset.sub);
+            render();
+          };
+        });
+        dialog.querySelector("#mn-back").onclick = () => { selectedCat = null; render(); };
+      } else {
+        dialog.innerHTML = `
+          <div class="mentor-head">
+            <h3 style="margin:0;">${title}</h3>
+            ${closeBtn}
+          </div>
+          <p class="muted" style="margin:0 0 12px;">${uk ? "Працює без інтернету й без токенів ШІ! Обери, що пішло не так:" : "Работает без интернета и без токенов ИИ! Выбери, что пошло не так:"}</p>
+          <div class="mentor-grid">
+            ${MENTOR_TREE.map((c) => `<button type="button" class="mentor-choice" data-cat="${c.id}">${c.label[lang]}</button>`).join("")}
+          </div>
+        `;
+        dialog.querySelectorAll(".mentor-choice").forEach((b) => {
+          b.onclick = () => {
+            const cat = MENTOR_TREE.find((x) => x.id === b.dataset.cat);
+            if (cat.sub) { selectedCat = cat; selectedLeaf = null; }
+            else { selectedCat = null; selectedLeaf = cat; }
+            render();
+          };
+        });
+      }
+
+      const cBtn = dialog.querySelector("#mn-close");
+      if (cBtn) cBtn.onclick = close;
+    }
+
+    openBtn.addEventListener("click", () => {
+      selectedCat = null;
+      selectedLeaf = null;
+      backdrop.classList.remove("hidden");
+      render();
+    });
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) close();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !backdrop.classList.contains("hidden")) close();
+    });
+  }
+
   return {
     initThemeToggle,
     initTeacherMode,
+    initSmartMentor,
     renderTeacherBar,
     toggleTurnInCard,
     renderErrorTranslator,
