@@ -1,6 +1,6 @@
 // ============================================================
 //  ARDUINOLAB V8.0 FEATURES MODULE
-//   1. Светлая тема Algonova (default) + Dark Mode toggle (localStorage)
+//   1. Светлая тема ArduinoLab (default) + Dark Mode toggle (localStorage)
 //   2. Карточка «Сдать урок» (PNG на Canvas без сервера)
 //   3. Переводчик ошибок Tinkercad C++ (15 частых ошибок, RU/UA + поиск)
 //   4. Режим преподавателя (скрыть подсказки + эталонный код)
@@ -126,7 +126,7 @@ window.ArduinoLabV8 = (function () {
       const nm = nameIn.value.trim() || (lang === "uk" ? "Юний Інженер" : "Юный Инженер");
       try { if (nameIn.value.trim()) localStorage.setItem(NAME_KEY, nameIn.value.trim()); } catch {}
 
-      // Light Algonova card style
+      // Light ArduinoLab card style
       c.fillStyle = "#f8fafc"; c.fillRect(0, 0, 880, 460);
       c.fillStyle = "#ffffff"; c.fillRect(24, 24, 832, 412);
       c.strokeStyle = "#7c3aed"; c.lineWidth = 6; c.strokeRect(24, 24, 832, 412);

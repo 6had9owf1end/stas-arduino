@@ -500,7 +500,7 @@ th { background: #f8fafc; font-weight: 700; }
   background: #f0fdf4; border-color: #22c55e; color: #166534;
 }
 
-/* ==================== V8.0 HOTSPOT DOTS & ALGONOVA PURPLE CIRCLES ==================== */
+/* ==================== V8.0 HOTSPOT DOTS & ARDUINOLAB PURPLE CIRCLES ==================== */
 .node-circle {
   background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%) !important;
   box-shadow: 0 6px 16px rgba(124, 58, 237, 0.28) !important;
@@ -527,7 +527,7 @@ th { background: #f8fafc; font-weight: 700; }
 .hotspot-dot:hover { transform: translate(-50%, -50%) scale(1.08); background: #5b21b6; }
 .hotspot-dot.visited { background: #10b981; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4); }
 
-/* ==================== V8.0 ALGONOVA CONTROLS, DEEP LINKS, TURN-IN & ERRORS ==================== */
+/* ==================== V8.0 ARDUINOLAB CONTROLS, DEEP LINKS, TURN-IN & ERRORS ==================== */
 .icon-toggle-btn {
   border: 1.5px solid var(--border); background: var(--card); color: var(--text);
   width: 36px; height: 36px; border-radius: 10px; font-size: 1rem;
@@ -708,7 +708,7 @@ body.teacher-hide-hints .quiz-exp:hover { filter: none; }
 .bcl-item.checked { background: #f0fdf4; border-color: #86efac; color: #166534; text-decoration: line-through; }
 [data-theme="dark"] .bcl-item.checked { background: #064e3b; border-color: #10b981; color: #a7f3d0; }
 
-/* ==================== V8.2 SCHOOL LMS UX POLISH (REFERENCE DESIGN TOKENS) ==================== */
+/* ==================== V8.2 SCHOOL LMS UX POLISH ==================== */
 .stage-bar-wrap {
   background: #14151d !important; min-height: 60px; border-radius: 14px;
   padding: 10px 14px !important; box-shadow: 0 6px 18px rgba(20, 21, 29, 0.16);
