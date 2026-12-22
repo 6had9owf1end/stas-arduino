@@ -258,6 +258,10 @@
   function switchTopPage(pageName) {
     document.querySelectorAll(".top-tab").forEach(b => b.classList.toggle("active", b.dataset.page === pageName));
     document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + pageName));
+    if (pageName === "course" && !openTask) {
+      if (!activeLevel) activeLevel = "all";
+      renderModuleMap();
+    }
   }
 
   function switchLabTab(tabName) {
@@ -488,10 +492,10 @@
     });
   });
 
-  document.querySelectorAll(".level-pill").forEach(btn => {
+  document.querySelectorAll("#level-filters .level-pill").forEach(btn => {
     btn.addEventListener("click", () => {
-      activeLevel = btn.dataset.level;
-      document.querySelectorAll(".level-pill").forEach(b => b.classList.remove("active"));
+      activeLevel = btn.dataset.level || "all";
+      document.querySelectorAll("#level-filters .level-pill").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       renderModuleMap();
     });
