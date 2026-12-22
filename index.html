@@ -27,8 +27,8 @@
           <button class="lang-btn" data-lang="uk">UA</button>
         </div>
         <div class="track-switch" role="group" aria-label="Трек">
-          <button class="track-btn active" data-track="scratch">🧩 Scratch</button>
-          <button class="track-btn" data-track="python">🐍 Python</button>
+          <button class="track-btn active" data-track="scratch" data-i18n="track_scratch">🧩 Scratch (Блоки)</button>
+          <button class="track-btn" data-track="python" data-i18n="track_python">🐍 Python → C++</button>
         </div>
         <div class="xp-pill" id="header-xp">0 XP</div>
         <button class="icon-toggle-btn" id="btn-theme-toggle" title="Светлая / Тёмная тема">🌙</button>
@@ -54,6 +54,11 @@
             🔌 Открыть симулятор Tinkercad ↗
           </a>
 
+          <div class="program-switch" id="program-switch" role="group">
+            <button class="prog-btn active" data-program="full" data-i18n="prog_full">🎓 Полный курс (23)</button>
+            <button class="prog-btn" data-program="camp" data-i18n="prog_camp">🏕️ Лагерь (10 ур.)</button>
+          </div>
+
           <div class="modules-list" id="modules-list"></div>
         </aside>
 
@@ -64,6 +69,7 @@
               <h1 id="mod-title"></h1>
               <p id="mod-subtitle" class="muted"></p>
             </div>
+            <div class="track-banner" id="track-banner"></div>
 
             <div class="filter-bar">
               <div class="filter-tabs">

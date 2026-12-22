@@ -607,3 +607,103 @@ body.teacher-hide-hints .quiz-exp:hover { filter: none; }
 }
 .err-mini.bad { border-left: 3px solid #ef4444; }
 .err-mini.good { border-left: 3px solid #10b981; }
+
+/* ==================== V8.1 PROGRAM FILTER, TRACK BRIDGE, CHECKLIST & COPY CODE ==================== */
+.program-switch {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  background: var(--bg); border: 1.5px solid var(--border);
+  border-radius: 12px; padding: 4px; margin-bottom: 12px;
+}
+.prog-btn {
+  border: none; background: transparent; color: var(--muted);
+  font-size: 0.78rem; font-weight: 800; padding: 7px 6px;
+  border-radius: 9px; cursor: pointer; transition: all 0.15s ease;
+}
+.prog-btn:hover { color: var(--primary-dark); }
+.prog-btn.active { background: var(--primary); color: #ffffff; box-shadow: 0 3px 10px rgba(124, 58, 237, 0.25); }
+
+.track-banner {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  padding: 9px 14px; border-radius: 12px; margin-bottom: 14px;
+  font-size: 0.86rem; font-weight: 700; border: 1.5px solid var(--border);
+}
+.track-banner.mode-scratch { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+.track-banner.mode-python  { background: #ede9fe; border-color: #c4b5fd; color: #5b21b6; }
+[data-theme="dark"] .track-banner.mode-scratch { background: #451a03; border-color: #b45309; color: #fde68a; }
+[data-theme="dark"] .track-banner.mode-python  { background: #2e1065; border-color: #7c3aed; color: #ddd6fe; }
+
+/* Visual Scratch / Tinkercad Blocks */
+.scratch-blocks-card {
+  background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: 14px;
+  padding: 13px 15px; margin: 12px 0;
+}
+[data-theme="dark"] .scratch-blocks-card { background: #1e1b2e; border-color: #d97706; }
+.sb-title { font-size: 0.84rem; font-weight: 800; color: #92400e; margin-bottom: 8px; }
+[data-theme="dark"] .sb-title { color: #fde68a; }
+.sb-stack { display: flex; flex-direction: column; gap: 5px; }
+.sb-block {
+  display: inline-flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%;
+  padding: 7px 13px; border-radius: 8px; color: #ffffff;
+  font-size: 0.84rem; font-weight: 800; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
+}
+.sb-hat  { background: #d97706; border-radius: 14px 14px 6px 6px; }
+.sb-loop { background: #f59e0b; color: #1e293b; }
+.sb-out  { background: #2563eb; margin-left: 18px; }
+.sb-wait { background: #eab308; color: #1e293b; margin-left: 18px; }
+.sb-if   { background: #7c3aed; margin-left: 18px; }
+.sb-note { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+
+/* Python -> C++ Bridge Card */
+.python-bridge-card {
+  background: #f5f3ff; border: 1.5px solid #c4b5fd; border-radius: 14px;
+  padding: 12px 14px; margin: 12px 0;
+}
+[data-theme="dark"] .python-bridge-card { background: #1f1738; border-color: #7c3aed; }
+.py-title { font-size: 0.84rem; font-weight: 800; color: #5b21b6; margin-bottom: 8px; }
+[data-theme="dark"] .py-title { color: #ddd6fe; }
+.py-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.py-chip {
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+  padding: 5px 9px; font-size: 0.79rem; font-family: Consolas, monospace; color: var(--text);
+}
+
+/* Code Spoiler (Scratch Mode) & Copy Button */
+.code-spoiler {
+  margin: 10px 0; background: var(--bg); border: 1.5px solid var(--border);
+  border-radius: 12px; padding: 8px 12px;
+}
+.code-spoiler summary { cursor: pointer; font-weight: 800; font-size: 0.86rem; color: var(--primary-dark); }
+.code-block-wrap { position: relative; margin: 10px 0; }
+.code-block-wrap pre { margin: 0 !important; padding-top: 38px !important; }
+.btn-copy-code {
+  position: absolute; top: 8px; right: 8px; z-index: 2;
+  background: rgba(124, 58, 237, 0.92); color: #ffffff; border: 1px solid #a78bfa;
+  border-radius: 7px; padding: 4px 10px; font-size: 0.75rem; font-weight: 800;
+  cursor: pointer; transition: background 0.15s ease;
+}
+.btn-copy-code:hover { background: #5b21b6; }
+.btn-copy-code.copied { background: #10b981; border-color: #34d399; }
+
+/* Interactive Build Checklist next to Schematic */
+.build-checklist {
+  background: var(--card); border: 1.5px solid var(--border); border-radius: 14px;
+  padding: 13px 15px; margin: 12px 0;
+}
+.bcl-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  font-weight: 800; font-size: 0.9rem; margin-bottom: 8px; color: var(--text);
+}
+.bcl-progress {
+  background: var(--primary-soft); color: var(--primary-dark);
+  padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+}
+.bcl-progress.done { background: #dcfce7; color: #166534; }
+.bcl-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 7px; }
+.bcl-item {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px;
+  cursor: pointer; font-size: 0.84rem; font-weight: 600; transition: all 0.14s ease;
+}
+.bcl-item input { width: 17px; height: 17px; accent-color: #10b981; flex-shrink: 0; }
+.bcl-item.checked { background: #f0fdf4; border-color: #86efac; color: #166534; text-decoration: line-through; }
+[data-theme="dark"] .bcl-item.checked { background: #064e3b; border-color: #10b981; color: #a7f3d0; }

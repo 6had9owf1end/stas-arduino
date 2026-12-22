@@ -512,6 +512,11 @@
   // 4. TINKERCAD MISSION (FINAL TRANSFER TO SIMULATOR)
   window.renderTinkercadMission = function (mount, st, ctx) {
     const t = ctx.t;
+    const codeHtml = st.code
+      ? (window.ArduinoLabV8
+          ? window.ArduinoLabV8.renderTrackCodeSection(st.code, ctx.track || "scratch", ctx.lang)
+          : `<details class="ide-hint" style="margin:12px 0;"><summary>💻 ${ctx.lang === "uk" ? "Показати готовий код для перевірки" : "Показать готовый код для проверки"}</summary><pre class="tc-code-pre">${st.code.replace(/</g, "&lt;")}</pre></details>`)
+      : "";
     mount.innerHTML = `
       <div class="tc-mission-card">
         <div class="tc-mission-badge">🚀 ${ctx.lang === "uk" ? "ПЕРЕХІД У TINKERCAD CIRCUITS" : "ПЕРЕХОД В TINKERCAD CIRCUITS"}</div>
@@ -520,13 +525,14 @@
         <ol class="tc-mission-steps">
           ${t(st.steps).map(s => `<li>${s}</li>`).join("")}
         </ol>
-        ${st.code ? `<details class="ide-hint" style="margin:12px 0;"><summary>💻 ${ctx.lang === "uk" ? "Показати готовий код для перевірки" : "Показать готовый код для проверки"}</summary><pre class="tc-code-pre">${st.code.replace(/</g, "&lt;")}</pre></details>` : ""}
+        ${codeHtml}
         <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
           <a class="btn btn-primary" href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">🔌 ${ctx.lang === "uk" ? "Відкрити Tinkercad і зібрати ↗" : "Открыть Tinkercad и собрать ↗"}</a>
           <button class="btn btn-outline" id="tcm-done">✅ ${ctx.lang === "uk" ? "Я зібрав(ла) і перевірив(ла) в Tinkercad!" : "Я собрал(а) и проверил(а) в Tinkercad!"}</button>
         </div>
       </div>
     `;
+    if (window.ArduinoLabV8) window.ArduinoLabV8.attachCopyHandlers(mount, ctx.lang);
     mount.querySelector("#tcm-done").onclick = () => {
       ctx.onSolved("🏆 " + (ctx.lang === "uk" ? "Місію в Tinkercad виконано! Зроби скриншот для портфоліо!" : "Миссия в Tinkercad выполнена! Сделай скриншот для портфолио!"));
     };
@@ -784,7 +790,10 @@
         </div>
         <div class="pwm-box" style="flex:1;">
           <div style="font-weight:800;margin-bottom:8px;">${ctx.lang === "uk" ? "Масив сегментів (a..g):" : "Массив сегментов (a..g):"}</div>
-          <pre class="slide-code" id="seg7-code"></pre>
+          <div class="code-block-wrap">
+            <button type="button" class="btn-copy-code" id="seg7-copy">📋 ${ctx.lang === "uk" ? "Копіювати" : "Копировать"}</button>
+            <pre class="slide-code" id="seg7-code"></pre>
+          </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
             <button class="btn btn-primary" id="seg7-check">${ctx.lang === "uk" ? "Перевірити цифру" : "Проверить цифру"}</button>
             <button class="btn btn-outline" id="seg7-clr">${ctx.lang === "uk" ? "Скинути" : "Сбросить"}</button>
@@ -796,6 +805,15 @@
 
     const codeEl = mount.querySelector("#seg7-code");
     const msgEl = mount.querySelector("#seg7-msg");
+    const copyBtn = mount.querySelector("#seg7-copy");
+    if (copyBtn) {
+      copyBtn.onclick = async () => {
+        try { await navigator.clipboard.writeText(codeEl.textContent); } catch {}
+        copyBtn.classList.add("copied");
+        copyBtn.textContent = ctx.lang === "uk" ? "✅ Скопійовано!" : "✅ Скопировано!";
+        setTimeout(() => { copyBtn.classList.remove("copied"); copyBtn.textContent = ctx.lang === "uk" ? "📋 Копіювати" : "📋 Копировать"; }, 1600);
+      };
+    }
 
     function sync() {
       names.forEach(s => {

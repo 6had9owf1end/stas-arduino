@@ -32,7 +32,11 @@
       teacher_title: "Режим преподавателя",
       copy_task_title: "Скопировать прямую ссылку на задание",
       err_placeholder: "Например: expected ';', was not declared, redefinition, expected '}'...",
-      trainer_hint_default: "Кликни на любую дырочку, чтобы увидеть, куда течёт ток!"
+      trainer_hint_default: "Кликни на любую дырочку, чтобы увидеть, куда течёт ток!",
+      track_scratch: "🧩 Scratch (Блоки)",
+      track_python: "🐍 Python → C++",
+      prog_full: "🎓 Полный курс (23)",
+      prog_camp: "🏕️ Лагерь (10 ур.)"
     },
     uk: {
       nav_course: "Курс", nav_lab: "Лабораторія", nav_hall: "Зал слави",
@@ -58,18 +62,116 @@
       teacher_title: "Режим викладача",
       copy_task_title: "Скопіювати пряме посилання на завдання",
       err_placeholder: "Наприклад: expected ';', was not declared, redefinition, expected '}'...",
-      trainer_hint_default: "Клікни по будь-якому отвору, щоб побачити, куди тече струм!"
+      trainer_hint_default: "Клікни по будь-якому отвору, щоб побачити, куди тече струм!",
+      track_scratch: "🧩 Scratch (Блоки)",
+      track_python: "🐍 Python → C++",
+      prog_full: "🎓 Повний курс (23)",
+      prog_camp: "🏕️ Табір (10 ур.)"
     }
   };
 
+  const TRACK_KEY = "arduinolab_track_v8";
+  const PROG_KEY = "arduinolab_program_v8";
   let lang = "ru";
   let track = "scratch";
+  let program = "full"; // "full" (6 modules / 23 topics) | "camp" (5 days / 10 lessons)
+  try {
+    const stT = localStorage.getItem(TRACK_KEY);
+    if (stT === "scratch" || stT === "python") track = stT;
+    const stP = localStorage.getItem(PROG_KEY);
+    if (stP === "full" || stP === "camp") program = stP;
+  } catch {}
   let activeModuleIdx = 0;
+  let activeCampDayIdx = 0;
   let activeFilter = "all";
   let activeLevel = "all";
   let openTask = null;
   let activeStageIdx = 0;
   let activeBugIdx = 0;
+
+  const CAMP_DAYS = [
+    {
+      day: 1,
+      title: { ru: "День 1 • Старт и Маяк", uk: "День 1 • Старт і Маяк" },
+      subtitle: { ru: "Знакомство с Arduino Uno (6W), макетная плата и первый мигающий Маяк!", uk: "Знайомство з Arduino Uno (6W), макетна плата та перший миготливий Маяк!" },
+      picks: [{ m: 0, l: 0 }, { m: 0, l: 1 }]
+    },
+    {
+      day: 2,
+      title: { ru: "День 2 • Огни городка", uk: "День 2 • Вогні містечка" },
+      subtitle: { ru: "Светофор на 3 светодиодах и плавный фонарь на ~ШИМ (PWM)!", uk: "Світлофор на 3 світлодіодах і плавний ліхтар на ~ШІМ (PWM)!" },
+      picks: [{ m: 0, l: 2 }, { m: 0, l: 3 }]
+    },
+    {
+      day: 3,
+      title: { ru: "День 3 • Звук и Кнопка", uk: "День 3 • Звук і Кнопка" },
+      subtitle: { ru: "Пассивный зуммер с мелодией и умная кнопка с условием if / else!", uk: "Пасивний зумер із мелодією та розумна кнопка з умовою if / else!" },
+      picks: [{ m: 0, l: 4 }, { m: 1, l: 0 }]
+    },
+    {
+      day: 4,
+      title: { ru: "День 4 • Датчики и Ворота", uk: "День 4 • Датчики та Ворота" },
+      subtitle: { ru: "Ночной фонарь с фоторезистором и шлагбаум на сервоприводе SG90!", uk: "Нічний ліхтар із фоторезистором і шлагбаум на сервоприводі SG90!" },
+      picks: [{ m: 1, l: 2 }, { m: 2, l: 0 }]
+    },
+    {
+      day: 5,
+      title: { ru: "День 5 • Табло и 3D-финал", uk: "День 5 • Табло та 3D-фінал" },
+      subtitle: { ru: "Экран LCD 1602 (I2C) + 3D-корпус в Tinkercad для 3D-принтера и Roblox!", uk: "Екран LCD 1602 (I2C) + 3D-корпус у Tinkercad для 3D-принтера та Roblox!" },
+      picks: [{ m: 3, l: 1 }, { m: 5, l: 0 }]
+    }
+  ];
+
+  function getCampLessons(dayObj) {
+    const out = [];
+    dayObj.picks.forEach(p => {
+      const mod = modules[p.m];
+      if (mod && mod.lessons && mod.lessons[p.l]) out.push(mod.lessons[p.l]);
+    });
+    return out;
+  }
+
+  function getCampDayProgress(dayObj) {
+    let d = 0, tot = 0;
+    getCampLessons(dayObj).forEach(l => l.tasks.forEach(tk => { tot += tk.stages.length; d += getTaskScore(tk); }));
+    return tot ? d / tot : 0;
+  }
+
+  function localizeCircuitText(str) {
+    if (!str || lang !== "uk") return str || "";
+    const MAP = [
+      ["Шаг ", "Крок "], ["Питание", "Живлення"], ["питание", "живлення"],
+      ["Светодиод", "Світлодіод"], ["светодиод", "світлодіод"],
+      ["Красный", "Червоний"], ["красный", "червоний"],
+      ["Зелёный", "Зелений"], ["зелёный", "зелений"],
+      ["Жёлтый", "Жовтий"], ["жёлтый", "жовтий"],
+      ["Синий", "Синій"], ["синий", "синій"],
+      ["Чёрный", "Чорний"], ["чёрный", "чорний"],
+      ["Оранжевый", "Помаранчевий"], ["оранжевый", "помаранчевий"],
+      ["Коричневый", "Коричневий"], ["коричневый", "коричневий"],
+      ["Белый", "Білий"], ["белый", "білий"],
+      ["Провод", "Дріт"], ["провод", "дріт"],
+      ["Синяя шина", "Синя шина"], ["синяя шина", "синя шина"],
+      ["Красная шина", "Червона шина"], ["красная шина", "червона шина"],
+      ["Общий минус", "Спільний мінус"], ["общий минус", "спільний мінус"],
+      ["Защита", "Захист"], ["защита", "захист"],
+      ["Макетная плата", "Макетна плата"], ["макетная плата", "макетна плата"],
+      ["Фонарь", "Ліхтар"], ["фонарь", "ліхтар"],
+      ["Зуммер", "Зумер"], ["зуммер", "зумер"],
+      ["Пищалка", "Пищалка"], ["Сервопривод", "Сервопривід"],
+      ["Датчик движения", "Датчик руху"], ["Датчик газа", "Датчик газу"],
+      ["Датчик почвы", "Датчик ґрунту"], ["Фоторезистор", "Фоторезистор"],
+      ["Потенциометр", "Потенціометр"], ["Экран", "Екран"],
+      ["Замыкаем цепь", "Замикаємо коло"], ["через канавку", "через канавку"],
+      ["к резистору", "до резистора"], ["от пина", "від піна"],
+      ["Сигнал", "Сигнал"], ["Напряжение", "Напруга"],
+      ["Перемычки", "Перемички"], ["шт.", "шт."],
+      ["(земля)", "(земля)"], ["кнопки", "кнопки"]
+    ];
+    let out = String(str);
+    for (const [ru, uk] of MAP) out = out.split(ru).join(uk);
+    return out;
+  }
 
   let state = loadState();
   function loadState() {
@@ -211,19 +313,65 @@
     btn.addEventListener("click", () => setLang(btn.dataset.lang));
   });
 
+  function setTrack(newTrack) {
+    track = (newTrack === "python") ? "python" : "scratch";
+    try { localStorage.setItem(TRACK_KEY, track); } catch {}
+    document.querySelectorAll(".track-btn").forEach(b => b.classList.toggle("active", b.dataset.track === track));
+    renderTrackBanner();
+    if (openTask) renderOpenTask();
+  }
+
+  function setProgram(newProg) {
+    program = (newProg === "camp") ? "camp" : "full";
+    try { localStorage.setItem(PROG_KEY, program); } catch {}
+    document.querySelectorAll(".prog-btn").forEach(b => b.classList.toggle("active", b.dataset.program === program));
+    closeTask();
+    renderSidebar();
+    renderModuleMap();
+  }
+
+  function renderTrackBanner() {
+    const el = document.getElementById("track-banner");
+    if (!el) return;
+    el.className = "track-banner " + (track === "python" ? "mode-python" : "mode-scratch");
+    if (track === "scratch") {
+      el.innerHTML = lang === "uk"
+        ? `<span>🧩 <strong>Режим Scratch (Блоки):</strong> у теорії й завданнях на першому плані візуальні блоки Tinkercad (код C++ — під спойлером).</span>`
+        : `<span>🧩 <strong>Режим Scratch (Блоки):</strong> в теории и заданиях на первом плане визуальные блоки Tinkercad (код C++ — под спойлером).</span>`;
+    } else {
+      el.innerHTML = lang === "uk"
+        ? `<span>🐍 <strong>Режим Python → C++:</strong> одразу відкритий код C++ із містками-аналогіями (<code>time.sleep → delay</code>, <code>{ }</code> замість відступів).</span>`
+        : `<span>🐍 <strong>Режим Python → C++:</strong> сразу открыт код C++ с мостиками-аналогиями (<code>time.sleep → delay</code>, <code>{ }</code> вместо отступов).</span>`;
+    }
+  }
+
   document.querySelectorAll(".track-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      track = btn.dataset.track;
-      document.querySelectorAll(".track-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      if (openTask) renderOpenTask();
-    });
+    btn.addEventListener("click", () => setTrack(btn.dataset.track));
+  });
+
+  document.querySelectorAll(".prog-btn").forEach(btn => {
+    btn.addEventListener("click", () => setProgram(btn.dataset.program));
   });
 
   // ==================== SIDEBAR & MODULE MAP ====================
   function renderSidebar() {
     const list = document.getElementById("modules-list");
     list.innerHTML = "";
+    if (program === "camp") {
+      CAMP_DAYS.forEach((d, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "mod-btn" + (idx === activeCampDayIdx ? " active" : "");
+        btn.innerHTML = `${makeRingSvg(getCampDayProgress(d))}<span>${t(d.title)}</span>`;
+        btn.addEventListener("click", () => {
+          activeCampDayIdx = idx;
+          closeTask();
+          renderSidebar();
+          renderModuleMap();
+        });
+        list.appendChild(btn);
+      });
+      return;
+    }
     modules.forEach((m, idx) => {
       const btn = document.createElement("button");
       btn.className = "mod-btn" + (idx === activeModuleIdx ? " active" : "");
@@ -264,12 +412,19 @@
   }
 
   function renderModuleMap() {
+    renderTrackBanner();
+    const isCamp = program === "camp";
+    const dayObj = CAMP_DAYS[activeCampDayIdx];
     const mod = modules[activeModuleIdx];
-    document.getElementById("mod-title").textContent = `${mod.number}. ${t(mod.title)}`;
-    document.getElementById("mod-subtitle").textContent = t(mod.subtitle);
+    const activeLessons = isCamp ? getCampLessons(dayObj) : mod.lessons;
+
+    document.getElementById("mod-title").textContent = isCamp
+      ? `🏕️ ${t(dayObj.title)}`
+      : `${mod.number}. ${t(mod.title)}`;
+    document.getElementById("mod-subtitle").textContent = isCamp ? t(dayObj.subtitle) : t(mod.subtitle);
 
     let allC = 0, todoC = 0;
-    mod.lessons.forEach(l => l.tasks.forEach(tk => { allC++; if (!isTaskDone(tk)) todoC++; }));
+    activeLessons.forEach(l => l.tasks.forEach(tk => { allC++; if (!isTaskDone(tk)) todoC++; }));
     document.getElementById("cnt-all").textContent = allC;
     document.getElementById("cnt-todo").textContent = todoC;
 
@@ -283,7 +438,7 @@
 
     const wrap = document.getElementById("lessons-container");
     wrap.innerHTML = "";
-    mod.lessons.forEach(lesson => {
+    activeLessons.forEach(lesson => {
       const visible = lesson.tasks.filter(tk => {
         const okStatus = activeFilter === "all" || !isTaskDone(tk);
         const okLevel = activeLevel === "all" || getTaskLevel(tk) === activeLevel;
@@ -399,7 +554,10 @@
           ? `<div class="slide-specs">${s.specs.map(sp => `<div class="spec-chip"><span class="spec-k">${t(sp.k)}</span><strong class="spec-v">${t(sp.v)}</strong></div>`).join("")}</div>`
           : "";
         const bulletsHtml = s.bullets ? `<ul class="slide-bullets">${t(s.bullets).map(b => `<li>${b}</li>`).join("")}</ul>` : "";
-        const codeHtml = s.code ? `<pre class="slide-code">${String(typeof s.code === "object" ? t(s.code) : s.code).replace(/</g, "&lt;")}</pre>` : "";
+        const rawCode = s.code ? String(typeof s.code === "object" ? t(s.code) : s.code) : "";
+        const codeHtml = rawCode
+          ? (window.ArduinoLabV8 ? window.ArduinoLabV8.renderTrackCodeSection(rawCode, track, lang) : `<pre class="slide-code">${rawCode.replace(/</g, "&lt;")}</pre>`)
+          : "";
         const warnHtml = s.warn ? `<div class="slide-warn">⚠️ ${t(s.warn)}</div>` : "";
         const calloutHtml = s.callout ? `<div class="slide-callout">💡 ${t(s.callout)}</div>` : "";
         mount.innerHTML = `
@@ -431,6 +589,7 @@
           else { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = lang === "uk" ? "✅ Слайд-урок пройдено!" : "✅ Слайд-урок пройден!"; }
         };
         mount.querySelectorAll(".slide-pip").forEach(p => p.onclick = () => { sIdx = +p.dataset.i; drawSlide(); });
+        if (window.ArduinoLabV8) window.ArduinoLabV8.attachCopyHandlers(mount, lang);
       };
       drawSlide();
     }
@@ -591,12 +750,19 @@
 
     // 5. CODE FIX IDE
     else if (st.type === "code_fix") {
+      const bridgeHtml = window.ArduinoLabV8
+        ? (track === "scratch"
+            ? window.ArduinoLabV8.buildScratchBlocksFromCode(st.starterCode, lang)
+            : window.ArduinoLabV8.buildPythonBridge(st.starterCode, lang))
+        : "";
       mount.innerHTML = `
+        ${bridgeHtml}
         <div class="ide-split">
           <div>
             <textarea class="code-editor" id="ide-code" spellcheck="false"></textarea>
-            <div style="margin-top:10px;display:flex;gap:8px;">
+            <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;">
               <button class="btn btn-primary" id="ide-run">${ui("check_btn")}</button>
+              <button class="btn btn-outline" id="ide-copy">📋 ${lang === "uk" ? "Копіювати код" : "Копировать код"}</button>
               <button class="btn btn-outline" id="ide-reset">${ui("reset_btn")}</button>
             </div>
           </div>
@@ -610,6 +776,12 @@
       const ed = mount.querySelector("#ide-code");
       ed.value = st.starterCode;
       mount.querySelector("#ide-reset").onclick = () => { ed.value = st.starterCode; };
+      mount.querySelector("#ide-copy").onclick = async () => {
+        try { await navigator.clipboard.writeText(ed.value); } catch {}
+        const b = mount.querySelector("#ide-copy");
+        b.textContent = lang === "uk" ? "✅ Скопійовано!" : "✅ Скопировано!";
+        setTimeout(() => { b.textContent = lang === "uk" ? "📋 Копіювати код" : "📋 Копировать код"; }, 1600);
+      };
       mount.querySelector("#ide-run").onclick = () => {
         const norm = ed.value.replace(/\s+/g, " ");
         const missing = st.mustContain.filter(req => !norm.includes(req.replace(/\s+/g, " ")));
@@ -623,42 +795,81 @@
       };
     }
 
-    // 6. CIRCUIT (GUIDED STEP-BY-STEP TINKERCAD SVG — NO OVERLOAD!)
+    // 6. CIRCUIT (GUIDED STEP-BY-STEP TINKERCAD SVG + INTERACTIVE BUILD CHECKLIST!)
     else if (st.type === "circuit") {
       const ld = st.lessonData;
-      let curStep = 1; // Начинаем с Шага 1, чтобы не пугать кучей проводов сразу!
+      let curStep = 1;
+      if (!state.checklists) state.checklists = {};
+      const clKey = openTask.id;
+      if (!state.checklists[clKey]) state.checklists[clKey] = {};
+      const clItems = ld.steps.map((s, idx) => ({
+        id: `s${s.id || idx + 1}`,
+        label: localizeCircuitText(typeof s.label === "object" ? t(s.label) : s.label)
+      }));
+      clItems.push({
+        id: "colors",
+        label: lang === "uk" ? "Перевірка кольорів: ⚫ GND, 🔴 +5V, 🟡 сигнал" : "Проверка цветов: ⚫ GND, 🔴 +5V, 🟡 сигнал"
+      });
+
       mount.innerHTML = `
         <div class="guide-banner" id="td-guide-banner"></div>
+        <div class="build-checklist" id="td-checklist"></div>
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
           <div class="step-pills" id="td-steps" style="margin:0;"></div>
           <div style="display:flex;gap:6px;">
             <button class="btn btn-outline" id="td-prev-step" style="padding:6px 11px;font-size:0.84rem;">←</button>
-            <button class="btn btn-primary" id="td-next-step" style="padding:6px 12px;font-size:0.84rem;">Шаг 2 →</button>
+            <button class="btn btn-primary" id="td-next-step" style="padding:6px 12px;font-size:0.84rem;">${lang === "uk" ? "Крок 2 →" : "Шаг 2 →"}</button>
           </div>
         </div>
         <div class="schematic-wrap" id="td-svg-mount"></div>
         <div class="hint-bar" id="td-hint">${lang === "uk" ? "Наведи на підсвічений дріт або деталь — покажу точний отвір!" : "Наведи на подсвеченный провод или деталь — покажу точную дырочку!"}</div>
         <details class="ide-hint" style="margin-top:12px;">
           <summary>📋 ${lang === "uk" ? "Показати список деталей і повну таблицю розпіновки" : "Показать список деталей и полную таблицу распиновки"}</summary>
-          <ul class="parts-list" style="margin-top:10px;">${ld.parts.map(p => `<li>🧰 ${p}</li>`).join("")}</ul>
+          <ul class="parts-list" style="margin-top:10px;">${ld.parts.map(p => `<li>🧰 ${localizeCircuitText(typeof p === "object" ? t(p) : p)}</li>`).join("")}</ul>
           <div class="table-wrap">
             <table><thead><tr><th>${lang === "uk" ? "Звідки" : "Откуда"}</th><th>${lang === "uk" ? "Куди" : "Куда"}</th><th>${lang === "uk" ? "Дріт" : "Провод"}</th><th>${lang === "uk" ? "Нотатка" : "Заметка"}</th></tr></thead>
-            <tbody>${ld.pinTable.map(r => `<tr><td><strong>${r.from}</strong></td><td>${r.to}</td><td>${r.wire}</td><td>${r.note}</td></tr>`).join("")}</tbody></table>
+            <tbody>${ld.pinTable.map(r => `<tr><td><strong>${localizeCircuitText(r.from)}</strong></td><td>${localizeCircuitText(r.to)}</td><td>${localizeCircuitText(r.wire)}</td><td>${localizeCircuitText(r.note)}</td></tr>`).join("")}</tbody></table>
           </div>
         </details>
       `;
+      const clMount = mount.querySelector("#td-checklist");
+      function renderBuildChecklist() {
+        const doneCount = clItems.filter(it => !!state.checklists[clKey][it.id]).length;
+        const allDone = doneCount === clItems.length;
+        clMount.innerHTML = `
+          <div class="bcl-head">
+            <span>✅ ${lang === "uk" ? "Інтерактивний чек-лист збірки:" : "Интерактивный чек-лист сборки:"}</span>
+            <span class="bcl-progress ${allDone ? "done" : ""}">${doneCount} / ${clItems.length}</span>
+          </div>
+          <div class="bcl-items">
+            ${clItems.map(it => {
+              const chk = !!state.checklists[clKey][it.id];
+              return `<label class="bcl-item ${chk ? "checked" : ""}"><input type="checkbox" data-clid="${it.id}" ${chk ? "checked" : ""}/><span>${it.label}</span></label>`;
+            }).join("")}
+          </div>
+        `;
+        clMount.querySelectorAll("input[type='checkbox']").forEach(inp => {
+          inp.onchange = () => {
+            state.checklists[clKey][inp.dataset.clid] = inp.checked;
+            saveState();
+            renderBuildChecklist();
+          };
+        });
+      }
+      renderBuildChecklist();
+
       const hintEl = mount.querySelector("#td-hint");
       const bannerEl = mount.querySelector("#td-guide-banner");
       const prevBtn = mount.querySelector("#td-prev-step");
       const nextStepBtn = mount.querySelector("#td-next-step");
-      const ctrl = window.renderTinkercadSchematic(mount.querySelector("#td-svg-mount"), ld, txt => { hintEl.textContent = "💡 " + txt; });
+      const ctrl = window.renderTinkercadSchematic(mount.querySelector("#td-svg-mount"), ld, txt => { hintEl.textContent = "💡 " + txt; }, lang);
       const sw = mount.querySelector("#td-steps");
 
       const stepBtns = [];
       ld.steps.forEach(s => {
         const b = document.createElement("button");
         b.className = "step-pill";
-        b.textContent = s.label;
+        b.textContent = localizeCircuitText(typeof s.label === "object" ? t(s.label) : s.label);
         b.onclick = () => applyCircuitStep(s.id);
         stepBtns.push({ id: s.id, el: b });
         sw.appendChild(b);
@@ -680,8 +891,9 @@
           nextStepBtn.textContent = lang === "uk" ? "Схема зібрана ✓" : "Схема собрана ✓";
         } else {
           const sObj = ld.steps.find(x => x.id === stepId) || ld.steps[0];
-          const guideTxt = sObj.guide ? t(sObj.guide) : sObj.label;
-          bannerEl.innerHTML = `<strong>${sObj.label}:</strong> ${guideTxt}`;
+          const sLbl = localizeCircuitText(typeof sObj.label === "object" ? t(sObj.label) : sObj.label);
+          const guideTxt = sObj.guide ? t(sObj.guide) : sLbl;
+          bannerEl.innerHTML = `<strong>${sLbl}:</strong> ${guideTxt}`;
           prevBtn.disabled = stepId <= 1;
           nextStepBtn.textContent = stepId < ld.steps.length
             ? `${lang === "uk" ? "Далі: Крок" : "Дальше: Шаг"} ${stepId + 1} →`
@@ -768,7 +980,7 @@
       });
     } else if (st.type === "tinkercad_mission") {
       window.renderTinkercadMission(mount, st, {
-        t, lang,
+        t, lang, track,
         onSolved: (msg) => { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = msg; }
       });
     } else if (st.type === "serial_sim") {
@@ -1034,6 +1246,12 @@
     if (params.has("lang")) {
       setLang(params.get("lang"));
     }
+    if (params.has("track")) {
+      setTrack(params.get("track"));
+    }
+    if (params.has("program")) {
+      setProgram(params.get("program"));
+    }
 
     if (params.has("hall")) {
       switchTopPage("hall");
@@ -1109,6 +1327,8 @@
   }
 
   // Boot
+  document.querySelectorAll(".track-btn").forEach(b => b.classList.toggle("active", b.dataset.track === track));
+  document.querySelectorAll(".prog-btn").forEach(b => b.classList.toggle("active", b.dataset.program === program));
   if (window.ArduinoLabV8) {
     window.ArduinoLabV8.initThemeToggle();
     window.ArduinoLabV8.initTeacherMode(() => { if (openTask) renderOpenTask(); });

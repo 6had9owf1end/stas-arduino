@@ -82,9 +82,12 @@ window.ArduinoLabV8 = (function () {
         const box = bar.querySelector("#tb-sol-box");
         box.classList.toggle("hidden");
         if (stage.mustContain) {
-          box.innerHTML = `<pre class="slide-code" style="margin:0;">${lang === "uk" ? "// Обов'язково в коді:" : "// Обязательно в коде:"}\n${stage.mustContain.join("\n")}</pre>`;
+          const codeTxt = `${lang === "uk" ? "// Обов'язково в коді:" : "// Обязательно в коде:"}\n${stage.mustContain.join("\n")}`;
+          box.innerHTML = wrapCodeBlock(codeTxt, lang, "slide-code");
+          attachCopyHandlers(box, lang);
         } else if (stage.code) {
-          box.innerHTML = `<pre class="slide-code" style="margin:0;">${stage.code.replace(/</g, "&lt;")}</pre>`;
+          box.innerHTML = wrapCodeBlock(stage.code, lang, "slide-code");
+          attachCopyHandlers(box, lang);
         } else if (stage.correct !== undefined && stage.options) {
           const opts = t(stage.options);
           box.innerHTML = `<div style="background:#fff;color:#14532d;padding:8px 12px;border-radius:8px;border:1px solid #86efac;">✅ ${opts[stage.correct]}</div>`;
@@ -322,11 +325,121 @@ window.ArduinoLabV8 = (function () {
         <div style="font-size:0.9rem;">${lang === "uk" ? e.uk : e.ru}</div>
         <div class="err-diff">
           <pre class="err-mini bad">❌ ${badCode.replace(/</g, "&lt;")}</pre>
-          <pre class="err-mini good">✅ ${goodCode.replace(/</g, "&lt;")}</pre>
+          <div class="code-block-wrap" style="margin:0;">
+            <button type="button" class="btn-copy-code" data-copy="${encodeURIComponent(goodCode)}">📋 ${lang === "uk" ? "Копіювати" : "Копировать"}</button>
+            <pre class="err-mini good">✅ ${goodCode.replace(/</g, "&lt;")}</pre>
+          </div>
         </div>
       </div>
     `;
     }).join("");
+    attachCopyHandlers(list, lang);
+  }
+
+  // ==================== 5. COPY CODE BUTTON + SCRATCH/PYTHON TRACK BRIDGE ====================
+  function wrapCodeBlock(codeStr, lang, preClass = "slide-code") {
+    const clean = String(codeStr || "");
+    const esc = clean.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const btnLbl = lang === "uk" ? "📋 Копіювати" : "📋 Копировать";
+    return `<div class="code-block-wrap"><button type="button" class="btn-copy-code" data-copy="${encodeURIComponent(clean)}">${btnLbl}</button><pre class="${preClass}">${esc}</pre></div>`;
+  }
+
+  function attachCopyHandlers(rootEl, lang) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll(".btn-copy-code").forEach(btn => {
+      if (btn.dataset.boundCopy) return;
+      btn.dataset.boundCopy = "1";
+      btn.addEventListener("click", async () => {
+        const text = decodeURIComponent(btn.dataset.copy || "");
+        try { await navigator.clipboard.writeText(text); } catch {}
+        const prev = btn.textContent;
+        btn.classList.add("copied");
+        btn.textContent = lang === "uk" ? "✅ Скопійовано!" : "✅ Скопировано!";
+        setTimeout(() => {
+          btn.classList.remove("copied");
+          btn.textContent = prev;
+        }, 1600);
+      });
+    });
+  }
+
+  function buildScratchBlocksFromCode(codeStr, lang) {
+    const uk = lang === "uk";
+    const s = String(codeStr || "");
+    const blocks = [];
+    blocks.push({ cls: "sb-hat", txt: uk ? "🚩 Коли прапорець натиснуто  →  void setup()" : "🚩 Когда флажок нажат  →  void setup()" });
+    blocks.push({ cls: "sb-loop", txt: uk ? "🔁 Завжди (по колу)  →  void loop()" : "🔁 Всегда (по кругу)  →  void loop()" });
+    if (/digitalWrite\s*\([^)]*HIGH/i.test(s)) {
+      blocks.push({ cls: "sb-out", txt: uk ? "🟦 Задати вивід → ВИСОКИЙ (Увімкнути)" : "🟦 Задать вывод → ВЫСОКИЙ (Включить)" });
+    }
+    if (/analogWrite/i.test(s)) {
+      blocks.push({ cls: "sb-out", txt: uk ? "🟦 Задати яскравість ~ШИМ (0..255)" : "🟦 Задать яркость ~ШИМ (0..255)" });
+    }
+    if (/tone\s*\(/i.test(s)) {
+      blocks.push({ cls: "sb-out", txt: uk ? "🔊 Відтворити ноту на зумері (Гц)" : "🔊 Воспроизвести ноту на зуммере (Гц)" });
+    }
+    if (/\.write\s*\(/i.test(s)) {
+      blocks.push({ cls: "sb-out", txt: uk ? "⚙️ Повернути сервопривід на кут (0°..180°)" : "⚙️ Повернуть сервопривод на угол (0°..180°)" });
+    }
+    if (/lcd\.print/i.test(s)) {
+      blocks.push({ cls: "sb-out", txt: uk ? "📟 Вивести текст на екран LCD 1602" : "📟 Вывести текст на экран LCD 1602" });
+    }
+    if (/if\s*\(/i.test(s)) {
+      blocks.push({ cls: "sb-if", txt: uk ? "🟣 Якщо <умова датчика / кнопки> → виконати дію" : "🟣 Если <условие датчика / кнопки> → выполнить действие" });
+    }
+    if (/for\s*\(/i.test(s)) {
+      blocks.push({ cls: "sb-if", txt: uk ? "🔁 Повторити N разів (цикл for)" : "🔁 Повторить N раз (цикл for)" });
+    }
+    if (/delay\s*\(/i.test(s)) {
+      blocks.push({ cls: "sb-wait", txt: uk ? "⏱ Чекати (пауза у мілісекундах)" : "⏱ Ждать (пауза в миллисекундах)" });
+    }
+    if (/digitalWrite\s*\([^)]*LOW/i.test(s)) {
+      blocks.push({ cls: "sb-out", txt: uk ? "🟦 Задати вивід → НИЗЬКИЙ (Вимкнути)" : "🟦 Задать вывод → НИЗКИЙ (Выключить)" });
+    }
+    return `
+      <div class="scratch-blocks-card">
+        <div class="sb-title">🧩 ${uk ? "Режим Scratch: візуальні блоки Tinkercad" : "Режим Scratch: визуальные блоки Tinkercad"}</div>
+        <div class="sb-stack">${blocks.map(b => `<div class="sb-block ${b.cls}">${b.txt}</div>`).join("")}</div>
+        <div class="sb-note">💡 ${uk ? "Перемкни на «🐍 Python → C++» у шапці, щоб одразу бачити код C++ на першому плані." : "Переключи на «🐍 Python → C++» в шапке, чтобы сразу видеть код C++ на первом плане."}</div>
+      </div>
+    `;
+  }
+
+  function buildPythonBridge(codeStr, lang) {
+    const uk = lang === "uk";
+    const s = String(codeStr || "");
+    const chips = [
+      uk ? "відступи <code>:</code>  →  дужки <code>{ ... }</code>" : "отступы <code>:</code>  →  скобки <code>{ ... }</code>",
+      uk ? "кінець рядка  →  <code>;</code>" : "конец строки  →  <code>;</code>"
+    ];
+    if (/delay\s*\(/i.test(s)) chips.push("<code>time.sleep(1)</code>  →  <code>delay(1000);</code>");
+    if (/Serial\.print/i.test(s)) chips.push("<code>print(x)</code>  →  <code>Serial.println(x);</code>");
+    if (/for\s*\(/i.test(s)) chips.push("<code>for i in range(3):</code>  →  <code>for (int i=0; i&lt;3; i++)</code>");
+    if (/if\s*\(/i.test(s)) chips.push("<code>if a == 1:</code>  →  <code>if (a == 1) { ... }</code>");
+    if (/void\s+(setup|loop)/i.test(s)) chips.push("<code>def loop():</code>  →  <code>void loop() { }</code>");
+    return `
+      <div class="python-bridge-card">
+        <div class="py-title">🐍 ${uk ? "Місток Python → C++ (аналогії для швидкого старту):" : "Мостик Python → C++ (аналогии для быстрого старта):"}</div>
+        <div class="py-grid">${chips.map(c => `<div class="py-chip">${c}</div>`).join("")}</div>
+      </div>
+    `;
+  }
+
+  function renderTrackCodeSection(codeStr, track, lang) {
+    const uk = lang === "uk";
+    if (track === "scratch") {
+      return `
+        ${buildScratchBlocksFromCode(codeStr, lang)}
+        <details class="code-spoiler">
+          <summary>💻 ${uk ? "Показати код C++ (під капотом блоків)" : "Показать код C++ (под капотом блоков)"}</summary>
+          ${wrapCodeBlock(codeStr, lang, "slide-code")}
+        </details>
+      `;
+    }
+    return `
+      ${buildPythonBridge(codeStr, lang)}
+      ${wrapCodeBlock(codeStr, lang, "slide-code")}
+    `;
   }
 
   return {
@@ -335,6 +448,11 @@ window.ArduinoLabV8 = (function () {
     renderTeacherBar,
     toggleTurnInCard,
     renderErrorTranslator,
+    wrapCodeBlock,
+    attachCopyHandlers,
+    buildScratchBlocksFromCode,
+    buildPythonBridge,
+    renderTrackCodeSection,
     isTeacherMode: () => teacherMode
   };
 })();
