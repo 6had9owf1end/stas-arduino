@@ -26,10 +26,40 @@
     return ["#ef4444", "#ef4444", "#7c2d12", "#ca8a04"]; // 220: red-red-brown-gold
   }
 
-  window.renderTinkercadSchematic = function (container, lesson, onHint) {
+  window.renderTinkercadSchematic = function (container, lesson, onHint, langArg) {
     container.innerHTML = "";
     const sc = lesson.schematic;
     const cols = sc.cols || 28;
+    const lang = langArg || window.ARD_LANG || document.documentElement.lang || "ru";
+    const isUk = lang === "uk";
+    const loc = (v) => {
+      if (!v) return "";
+      if (typeof v === "object") return v[lang] || v.ru || "";
+      if (!isUk) return v;
+      return String(v)
+        .replace(/Красный LED/g, "Червоний LED")
+        .replace(/Зелёный LED/g, "Зелений LED")
+        .replace(/Жёлтый LED/g, "Жовтий LED")
+        .replace(/Синий LED/g, "Синій LED")
+        .replace(/Белый LED/g, "Білий LED")
+        .replace(/Фонарь/g, "Ліхтар")
+        .replace(/Зуммер/g, "Зумер")
+        .replace(/Фоторез\./g, "Фоторез.")
+        .replace(/Светодиод/g, "Світлодіод")
+        .replace(/светодиод/g, "світлодіод")
+        .replace(/Чёрный провод/g, "Чорний дріт")
+        .replace(/Красный провод/g, "Червоний дріт")
+        .replace(/Жёлтый провод/g, "Жовтий дріт")
+        .replace(/Зелёный провод/g, "Зелений дріт")
+        .replace(/Синий провод/g, "Синій дріт")
+        .replace(/Оранжевый провод/g, "Помаранчевий дріт")
+        .replace(/Провод/g, "Дріт")
+        .replace(/провод/g, "дріт")
+        .replace(/синяя шина/g, "синя шина")
+        .replace(/красная шина/g, "червона шина")
+        .replace(/ОШИБКА:/g, "ПОМИЛКА:")
+        .replace(/верно/g, "правильно");
+    };
 
     // Layout geometry
     const W = 880;
@@ -155,12 +185,14 @@
     // Rail break callout after col 25
     const breakX = colStart + 24.5 * colStep;
     el("rect", { x: breakX - 3, y: bbY + 8, width: 6, height: 36, rx: 2, fill: "#fef08a", stroke: "#ca8a04", "stroke-width": 1 }, bbG);
-    el("text", { x: breakX + 38, y: bbY + 24, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#a16207" }, bbG).textContent = "разрыв";
-    el("text", { x: breakX + 38, y: bbY + 36, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#a16207" }, bbG).textContent = "шины!";
+    el("text", { x: breakX + 38, y: bbY + 24, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#a16207" }, bbG).textContent = isUk ? "розрив" : "разрыв";
+    el("text", { x: breakX + 38, y: bbY + 36, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#a16207" }, bbG).textContent = isUk ? "шини!" : "шины!";
 
     // Center trench
     el("rect", { x: bbX + 26, y: bbY + 134, width: bbW - 52, height: 14, rx: 3, fill: "#cbd5e1" }, bbG);
-    el("text", { x: bbX + bbW / 2, y: bbY + 144, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#475569" }, bbG).textContent = "ЦЕНТРАЛЬНАЯ КАНАВКА (A–E и F–J не соединены)";
+    el("text", { x: bbX + bbW / 2, y: bbY + 144, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#475569" }, bbG).textContent = isUk
+      ? "ЦЕНТРАЛЬНА КАНАВКА (A–E і F–J не з'єднані)"
+      : "ЦЕНТРАЛЬНАЯ КАНАВКА (A–E и F–J не соединены)";
 
     // Row letters
     ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"].forEach(r => {
@@ -225,7 +257,7 @@
         // LED dome
         el("path", { d: `M ${midX - 11} ${topY + 14} L ${midX - 11} ${topY + 4} A 11 11 0 0 1 ${midX + 11} ${topY + 4} L ${midX + 11} ${topY + 14} Z`, fill: comp.color, stroke: "#0f172a", "stroke-width": 1.3 }, g);
         el("rect", { x: midX - 13, y: topY + 13, width: 26, height: 4, rx: 1.5, fill: comp.color, stroke: "#0f172a", "stroke-width": 1 }, g);
-        el("text", { x: midX, y: pCat.y + 18, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = comp.label;
+        el("text", { x: midX, y: pCat.y + 18, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = loc(comp.label);
       } else if (comp.type === "resistor") {
         const p1 = resolvePoint(comp.from);
         const p2 = resolvePoint(comp.to);
@@ -244,7 +276,7 @@
         const cy = (pTL.y + pBR.y) / 2;
         el("rect", { x: cx - 22, y: cy - 18, width: 44, height: 36, rx: 6, fill: "#334155", stroke: "#0f172a", "stroke-width": 1.5 }, g);
         el("circle", { cx, cy, r: 12, fill: "#3b82f6", stroke: "#dbeafe", "stroke-width": 1.5 }, g);
-        el("text", { x: cx, y: cy + 32, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = comp.label;
+        el("text", { x: cx, y: cy + 32, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = loc(comp.label);
       } else if (comp.type === "buzzer") {
         const p1 = resolvePoint(comp.plus);
         const p2 = resolvePoint(comp.minus);
@@ -254,7 +286,7 @@
         el("circle", { cx, cy, r: 6, fill: "#475569" }, g);
         el("text", { x: p1.x, y: p1.y - 2, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#fca5a5" }, g).textContent = "+";
         el("text", { x: p2.x, y: p2.y - 2, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#cbd5e1" }, g).textContent = "−";
-        el("text", { x: cx, y: p1.y + 22, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = comp.label;
+        el("text", { x: cx, y: p1.y + 22, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = loc(comp.label);
       } else if (comp.type === "photoresistor") {
         const p1 = resolvePoint(comp.a);
         const p2 = resolvePoint(comp.b);
@@ -264,7 +296,7 @@
         el("line", { x1: p2.x, y1: p2.y, x2: cx + 10, y2: cy, stroke: "#64748b", "stroke-width": 2.2 }, g);
         el("circle", { cx, cy, r: 14, fill: "#fed7aa", stroke: "#c2410c", "stroke-width": 1.6 }, g);
         el("path", { d: `M ${cx - 8} ${cy - 4} Q ${cx - 4} ${cy - 8} ${cx} ${cy - 4} T ${cx + 8} ${cy - 4} M ${cx - 8} ${cy + 4} Q ${cx - 4} ${cy} ${cx} ${cy + 4} T ${cx + 8} ${cy + 4}`, fill: "none", stroke: "#b91c1c", "stroke-width": 1.8 }, g);
-        el("text", { x: cx, y: p1.y + 18, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = comp.label;
+        el("text", { x: cx, y: p1.y + 18, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = loc(comp.label);
       } else if (comp.type === "rgb") {
         const p0 = resolvePoint(`C${comp.startCol}`);
         const w = 86;
@@ -275,7 +307,7 @@
           const col = idx === 0 ? "#cbd5e1" : idx === 1 ? "#fca5a5" : idx === 2 ? "#86efac" : "#93c5fd";
           el("text", { x: lx, y: p0.y + 1, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: col }, g).textContent = lbl;
         });
-        el("text", { x: p0.x + 33, y: p0.y + 44, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = comp.label;
+        el("text", { x: p0.x + 33, y: p0.y + 44, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = loc(comp.label);
       } else if (comp.type === "potentiometer") {
         // 3 pins in row C: startCol, startCol+1 (wiper), startCol+2
         const pL = resolvePoint(`C${comp.startCol}`);
@@ -291,7 +323,7 @@
         el("text", { x: pL.x, y: pL.y + 15, "text-anchor": "middle", "font-size": 9, "font-weight": 700, fill: "#ef4444" }, g).textContent = "+";
         el("text", { x: pM.x, y: pM.y + 15, "text-anchor": "middle", "font-size": 9, "font-weight": 700, fill: "#7c3aed" }, g).textContent = "S";
         el("text", { x: pR.x, y: pR.y + 15, "text-anchor": "middle", "font-size": 9, "font-weight": 700, fill: "#1e293b" }, g).textContent = "−";
-        el("text", { x: cx, y: pM.y + 28, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = comp.label;
+        el("text", { x: cx, y: pM.y + 28, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = loc(comp.label);
       } else if (comp.type === "servo") {
         // SG90 Servo positioned cleanly in columns startCol..startCol+2 (pins in row F: GND, 5V, SIG)
         const p0 = resolvePoint(`F${comp.startCol}`);
@@ -309,7 +341,7 @@
         ["GND", "5V", "SIG"].forEach((lbl, i) => {
           el("text", { x: p0.x + i * colStep, y: p0.y - 6, "text-anchor": "middle", "font-size": 8.5, "font-weight": 800, fill: "#334155" }, g).textContent = lbl;
         });
-        el("text", { x: cx, y: cy + 34, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = comp.label;
+        el("text", { x: cx, y: cy + 34, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = loc(comp.label);
       } else if (comp.type === "ultrasonic") {
         // HC-SR04 4 pins in row C: startCol (VCC), +1 (TRIG), +2 (ECHO), +3 (GND)
         const p0 = resolvePoint(`C${comp.startCol}`);
@@ -328,7 +360,7 @@
         ["VCC", "TRG", "ECH", "GND"].forEach((lbl, i) => {
           el("text", { x: p0.x + i * colStep, y: p0.y + 14, "text-anchor": "middle", "font-size": 8, "font-weight": 800, fill: "#1e293b" }, g).textContent = lbl;
         });
-        el("text", { x: bx + w / 2, y: by - 6, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e3a8a" }, g).textContent = comp.label;
+        el("text", { x: bx + w / 2, y: by - 6, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e3a8a" }, g).textContent = loc(comp.label);
       } else if (comp.type === "lcd_i2c") {
         // LCD 1602 I2C: 4 pins in row F: startCol (GND), +1 (VCC), +2 (SDA), +3 (SCL)
         const p0 = resolvePoint(`F${comp.startCol}`);
@@ -358,7 +390,7 @@
         ["OUT", "GND", "5V"].forEach((lbl, i) => {
           el("text", { x: p0.x + i * colStep, y: p0.y + 14, "text-anchor": "middle", "font-size": 8, "font-weight": 800, fill: "#1e293b" }, g).textContent = lbl;
         });
-        el("text", { x: cx, y: cy - 16, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = comp.label;
+        el("text", { x: cx, y: cy - 16, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = loc(comp.label);
       } else if (comp.type === "relay") {
         // 1-ch Relay Module: pins in row F: startCol (GND), +1 (VCC), +2 (SIG)
         const p0 = resolvePoint(`F${comp.startCol}`);
@@ -376,7 +408,7 @@
         ["GND", "5V", "SIG"].forEach((lbl, i) => {
           el("text", { x: p0.x + i * colStep, y: p0.y - 6, "text-anchor": "middle", "font-size": 8, "font-weight": 800, fill: "#1e293b" }, g).textContent = lbl;
         });
-        el("text", { x: bx + 46, y: by + 68, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = comp.label;
+        el("text", { x: bx + 46, y: by + 68, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = loc(comp.label);
       } else if (comp.type === "motor_fan") {
         // Fan / DC Motor Module: 4 pins in row F: startCol (GND), +1 (5V), +2 (INA), +3 (INB)
         const p0 = resolvePoint(`F${comp.startCol}`);
@@ -392,7 +424,7 @@
         ["GND", "5V", "INA", "INB"].forEach((lbl, i) => {
           el("text", { x: p0.x + i * colStep, y: p0.y - 6, "text-anchor": "middle", "font-size": 7.8, "font-weight": 800, fill: "#1e293b" }, g).textContent = lbl;
         });
-        el("text", { x: p0.x + 36, y: p0.y + 76, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = comp.label;
+        el("text", { x: p0.x + 36, y: p0.y + 76, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#1e293b" }, g).textContent = loc(comp.label);
       } else if (comp.type === "pir") {
         // PIR Motion Sensor: 3 pins in row C: startCol (GND), +1 (OUT), +2 (5V)
         const p0 = resolvePoint(`C${comp.startCol}`);
@@ -406,7 +438,7 @@
         ["GND", "OUT", "5V"].forEach((lbl, i) => {
           el("text", { x: p0.x + i * colStep, y: p0.y + 14, "text-anchor": "middle", "font-size": 8, "font-weight": 800, fill: "#1e293b" }, g).textContent = lbl;
         });
-        el("text", { x: cx, y: cy - 27, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#14532d" }, g).textContent = comp.label;
+        el("text", { x: cx, y: cy - 27, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#14532d" }, g).textContent = loc(comp.label);
       } else if (comp.type === "gas_mq2") {
         // Gas Sensor MQ-2: 3 pins in row C: startCol (5V), +1 (GND), +2 (A0)
         const p0 = resolvePoint(`C${comp.startCol}`);
@@ -420,7 +452,7 @@
         ["5V", "GND", "A0"].forEach((lbl, i) => {
           el("text", { x: p0.x + i * colStep, y: p0.y + 14, "text-anchor": "middle", "font-size": 8, "font-weight": 800, fill: "#1e293b" }, g).textContent = lbl;
         });
-        el("text", { x: cx, y: cy - 27, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#b45309" }, g).textContent = comp.label;
+        el("text", { x: cx, y: cy - 27, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#b45309" }, g).textContent = loc(comp.label);
       } else if (comp.type === "soil_sensor") {
         // Soil Moisture Sensor: 3 pins in row C: startCol (5V), +1 (GND), +2 (A2)
         const p0 = resolvePoint(`C${comp.startCol}`);
@@ -434,10 +466,10 @@
         ["5V", "GND", "SIG"].forEach((lbl, i) => {
           el("text", { x: p0.x + i * colStep, y: p0.y + 14, "text-anchor": "middle", "font-size": 8, "font-weight": 800, fill: "#1e293b" }, g).textContent = lbl;
         });
-        el("text", { x: cx, y: cy - 31, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#92400e" }, g).textContent = comp.label;
+        el("text", { x: cx, y: cy - 31, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#92400e" }, g).textContent = loc(comp.label);
       }
 
-      if (comp.tip) registerTip(g, comp.tip);
+      if (comp.tip) registerTip(g, loc(comp.tip));
     });
 
     // Draw Wires with smooth routed curves
@@ -479,7 +511,7 @@
       el("circle", { cx: p2.x, cy: p2.y, r: 3.6, fill: w.color, stroke: "#ffffff", "stroke-width": 1 }, wg);
 
       const hit = el("path", { d, fill: "none", stroke: "transparent", "stroke-width": 14 }, wg);
-      registerTip(hit, w.label);
+      registerTip(hit, loc(w.label));
       hit.addEventListener("mouseenter", () => path.setAttribute("stroke-width", "5.2"));
       hit.addEventListener("mouseleave", () => path.setAttribute("stroke-width", "3.2"));
     });

@@ -295,10 +295,31 @@
   };
 
   // 1. UNIVERSAL COMPONENT ANATOMY
+  function localizeAnatomySvg(svg, lang) {
+    if (lang !== "uk") return svg;
+    const MAP = [
+      ["СВЕТОДИОД (LED) • Кликни по каждой точке!", "СВІТЛОДІОД (LED) • Клікни по кожній точці!"],
+      ["РЕЗИСТОР 220 Ω (Красный • Красный • Коричневый • Золотой)", "РЕЗИСТОР 220 Ω (Червоний • Червоний • Коричневий • Золотий)"],
+      ["ЦЕНТРАЛЬНАЯ КАНАВКА (РАЗРЫВ МЕЖДУ A–E И F–J)", "ЦЕНТРАЛЬНА КАНАВКА (РОЗРИВ МІЖ A–E І F–J)"],
+      ["ПАССИВНЫЙ ЗУММЕР (BUZZER) • Играет любые ноты через tone()!", "ПАСИВНИЙ ЗУМЕР (BUZZER) • Грає будь-які ноти через tone()!"],
+      ["ТАКТОВАЯ КНОПКА • Замыкает левую и правую пары при нажатии!", "ТАКТОВА КНОПКА • Замикає ліву та праву пари при натисканні!"],
+      ["ЭЛЕКТРОМАГНИТ", "ЕЛЕКТРОМАГНІТ"],
+      ["5V катушка • щелчок 10 мс!", "5V котушка • клацання 10 мс!"],
+      ["РЕЛЕ — «АВТОМАТИЧЕСКИЙ ВЫКЛЮЧАТЕЛЬ» ДЛЯ МОЩНЫХ ПРИБОРОВ!", "РЕЛЕ — «АВТОМАТИЧНИЙ ВИМИКАЧ» ДЛЯ ПОТУЖНИХ ПРИЛАДІВ!"],
+      ["СЕРВОПРИВОД SG90 • Точный поворот от 0° до 180°!", "СЕРВОПРИВІД SG90 • Точний поворот від 0° до 180°!"],
+      ["ПИРОЭЛЕКТРИЧЕСКИЙ ДАТЧИК ДВИЖЕНИЯ PIR • Угол 100°, 3–4 м!", "ПІРОЕЛЕКТРИЧНИЙ ДАТЧИК РУХУ PIR • Кут 100°, 3–4 м!"],
+      ["ДАТЧИК ГАЗА И ДЫМА MQ-2 • Пожарная безопасность городка!", "ДАТЧИК ГАЗУ І ДИМУ MQ-2 • Пожежна безпека містечка!"],
+      ["LCD 1602 С ПЛАТОЙ I2C (АДРЕС 0x27) • 2 СТРОКИ × 16 СИМВОЛОВ!", "LCD 1602 З ПЛАТОЮ I2C (АДРЕСА 0x27) • 2 РЯДКИ × 16 СИМВОЛІВ!"]
+    ];
+    let out = svg;
+    for (const [ru, uk] of MAP) out = out.split(ru).join(uk);
+    return out;
+  }
+
   window.renderComponentAnatomy = function (mount, st, ctx) {
     const t = ctx.t;
     const item = ANATOMY_CATALOG[st.component];
-    if (!item) { mount.innerHTML = "<p>Компонент не найден</p>"; return; }
+    if (!item) { mount.innerHTML = `<p>${ctx.lang === "uk" ? "Компонент не знайдено" : "Компонент не найден"}</p>`; return; }
 
     const clicked = new Set();
     mount.innerHTML = `
@@ -307,7 +328,7 @@
         <span style="float:right;font-weight:800;" id="ca-count">0/${item.hotspots.length}</span>
       </div>
       <div class="anatomy-stage" id="ca-stage" style="position:relative;max-width:680px;margin:0 auto;">
-        ${item.svg}
+        ${localizeAnatomySvg(item.svg, ctx.lang)}
       </div>
       <div class="anatomy-info" id="ca-info">👆 ${ctx.lang === "uk" ? "Обери будь-яку точку на елементі!" : "Выбери любую точку на элементе!"}</div>
     `;
@@ -409,7 +430,7 @@
           </div>
           <input type="range" id="pwm-slider" min="0" max="255" value="${val}" style="width:100%;accent-color:#0f766e;cursor:pointer;"/>
           <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:#64748b;margin-top:4px;">
-            <span>0 (0% — выкл)</span><span>64 (25%)</span><span>127 (50%)</span><span>191 (75%)</span><span>255 (100% — макс)</span>
+            <span>0 (0% — ${ctx.lang === "uk" ? "вимк" : "выкл"})</span><span>64 (25%)</span><span>127 (50%)</span><span>191 (75%)</span><span>255 (100% — макс)</span>
           </div>
         </div>
         <div class="pwm-visual-row">
@@ -507,7 +528,7 @@
       </div>
     `;
     mount.querySelector("#tcm-done").onclick = () => {
-      ctx.onSolved("🏆 " + (ctx.lang === "uk" ? "Місію в Tinkercad виконано! Зроби скріншот для портфоліо!" : "Миссия в Tinkercad выполнена! Сделай скриншот для портфолио!"));
+      ctx.onSolved("🏆 " + (ctx.lang === "uk" ? "Місію в Tinkercad виконано! Зроби скриншот для портфоліо!" : "Миссия в Tinkercad выполнена! Сделай скриншот для портфолио!"));
     };
   };
 
@@ -638,7 +659,7 @@
           <text x="106" y="144" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">${d}°</text>
           <!-- Right: Pulse diagram -->
           <rect x="215" y="18" width="325" height="118" rx="10" fill="#11131a"/>
-          <text x="230" y="38" font-size="11" font-weight="700" fill="#38bdf8">Период 20 мс (50 Гц) • HIGH = ${us} мкс</text>
+          <text x="230" y="38" font-size="11" font-weight="700" fill="#38bdf8">${ctx.lang === "uk" ? "Період" : "Период"} 20 мс (50 Гц) • HIGH = ${us} мкс</text>
           <path d="M 235 110 L 265 110 L 265 55 L ${265 + pulsePx} 55 L ${265 + pulsePx} 110 L 515 110" fill="none" stroke="#10b981" stroke-width="3.5" stroke-linejoin="round"/>
           <text x="265" y="128" font-size="10" fill="#94a3b8">500мкс</text>
           <text x="415" y="128" font-size="10" fill="#94a3b8">2500мкс</text>
@@ -782,7 +803,7 @@
         el.setAttribute("fill", on[s] ? "#ef4444" : "#334155");
       });
       const vals = names.map(s => on[s] ? "1" : "0").join(", ");
-      codeEl.textContent = `// Сегменты:     a, b, c, d, e, f, g\nbyte digit[7] = {${vals}};`;
+      codeEl.textContent = `// ${ctx.lang === "uk" ? "Сегменти" : "Сегменты"}:     a, b, c, d, e, f, g\nbyte digit[7] = {${vals}};`;
     }
     sync();
 
@@ -845,7 +866,7 @@
         b.className = "kp-btn" + (isNaN(k) ? " kp-fn" : "");
         b.textContent = k;
         b.onclick = () => {
-          trace.textContent = `⚡ ROW ${r + 1} (D${9 - r}) × COL ${c + 1} (D${5 - c}) → клавиша '${k}'`;
+          trace.textContent = `⚡ ROW ${r + 1} (D${9 - r}) × COL ${c + 1} (D${5 - c}) → ${ctx.lang === "uk" ? "клавіша" : "клавиша"} '${k}'`;
           if (k === "*") {
             entered = "";
             scr.textContent = "PIN: ____";

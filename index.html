@@ -95,7 +95,7 @@
 
             <div class="task-head-row">
               <h2 id="task-title" class="task-heading"></h2>
-              <button class="btn-copy-link" id="btn-copy-task-link" title="Скопировать прямую ссылку на задание">🔗 Копировать ссылку</button>
+              <button class="btn-copy-link" id="btn-copy-task-link" data-i18n="copy_link" title="Скопировать прямую ссылку на задание">🔗 Копировать ссылку</button>
             </div>
             <div id="teacher-bar" class="teacher-bar hidden"></div>
             <div id="stage-mount"></div>
@@ -104,7 +104,7 @@
               <div class="help-inline">
                 <button class="btn btn-outline" id="task-ask-gemini" data-i18n="ask_gemini">✨ Помощь в Gemini</button>
                 <button class="btn btn-outline" id="task-copy-agy" data-i18n="ask_agy">🚀 Для Antigravity</button>
-                <button class="btn btn-outline btn-turnin" id="task-turnin-png">📸 Карточка результата (PNG)</button>
+                <button class="btn btn-outline btn-turnin" id="task-turnin-png" data-i18n="turnin_png">📸 Карточка результата (PNG)</button>
               </div>
               <button class="btn btn-primary" id="btn-next-stage">Дальше →</button>
             </div>
@@ -118,10 +118,10 @@
     <!-- ==================== PAGE 2: ЛАБОРАТОРИЯ ==================== -->
     <section id="page-lab" class="page">
       <div class="lab-subtabs" id="lab-subtabs">
-        <button class="level-pill active" data-labtab="doctor">🩺 Доктор схем (12 кейсов)</button>
-        <button class="level-pill" data-labtab="errors">🛠️ Переводчик ошибок C++</button>
-        <button class="level-pill" data-labtab="breadboard">🧪 Макетка и Резисторы</button>
-        <button class="btn-copy-link" id="btn-copy-lab-link" style="margin-left:auto;">🔗 Копировать ссылку</button>
+        <button class="level-pill active" data-labtab="doctor" data-i18n="lab_tab_doctor">🩺 Доктор схем (12 кейсов)</button>
+        <button class="level-pill" data-labtab="errors" data-i18n="lab_tab_errors">🛠️ Переводчик ошибок C++</button>
+        <button class="level-pill" data-labtab="breadboard" data-i18n="lab_tab_bb">🧪 Макетка и Резисторы</button>
+        <button class="btn-copy-link" id="btn-copy-lab-link" data-i18n="copy_link" style="margin-left:auto;">🔗 Копировать ссылку</button>
       </div>
       <div class="lab-stack">
         <!-- 1. ДОКТОР СХЕМ (Найди ошибку до Tinkercad!) -->

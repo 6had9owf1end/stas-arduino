@@ -82,7 +82,7 @@ window.ArduinoLabV8 = (function () {
         const box = bar.querySelector("#tb-sol-box");
         box.classList.toggle("hidden");
         if (stage.mustContain) {
-          box.innerHTML = `<pre class="slide-code" style="margin:0;">// Обязательно в коде:\n${stage.mustContain.join("\n")}</pre>`;
+          box.innerHTML = `<pre class="slide-code" style="margin:0;">${lang === "uk" ? "// Обов'язково в коді:" : "// Обязательно в коде:"}\n${stage.mustContain.join("\n")}</pre>`;
         } else if (stage.code) {
           box.innerHTML = `<pre class="slide-code" style="margin:0;">${stage.code.replace(/</g, "&lt;")}</pre>`;
         } else if (stage.correct !== undefined && stage.options) {
@@ -200,8 +200,9 @@ window.ArduinoLabV8 = (function () {
     {
       key: "expected '}' at end of input",
       ru: "Не хватает закрывающей фигурной скобки «}» в конце функции setup(), loop() или блока if / for! Посчитай пары { и }.",
-      uk: "Не вистачає закриваючої фігурної дужки «}» в кінці setup(), loop() чи блоку if / for! Порахуй пари { і }.",
+      uk: "Не вистачає фігурної дужки «}», що закриває setup(), loop() чи блок if / for! Порахуй пари { і }.",
       bad: "void loop() {\n  digitalWrite(13, HIGH);\n// забыли }",
+      bad_uk: "void loop() {\n  digitalWrite(13, HIGH);\n// забули }",
       good: "void loop() {\n  digitalWrite(13, HIGH);\n}"
     },
     {
@@ -209,12 +210,13 @@ window.ArduinoLabV8 = (function () {
       ru: "В коде оказались ДВЕ функции loop() (или два setup())! Часто бывает, когда вставили новый код поверх старого и не удалили старый.",
       uk: "У коді опинилися ДВІ функції loop() (або два setup())! Часто буває при вставці нового коду поверх старого.",
       bad: "void loop() { ... }\nvoid loop() { ... }",
-      good: "// Только ОДИН setup() и\n// только ОДИН loop()!"
+      good: "// Только ОДИН setup() и\n// только ОДИН loop()!",
+      good_uk: "// Лише ОДИН setup() і\n// лише ОДИН loop()!"
     },
     {
       key: "expected ')' before",
       ru: "Забыта закрывающая круглая скобка «)» внутри delay(...), digitalWrite(...) или if(...).",
-      uk: "Забуто закриваючу круглу дужку «)» усередині delay(...), digitalWrite(...) чи if(...).",
+      uk: "Забуто круглу дужку «)» усередині delay(...), digitalWrite(...) чи if(...).",
       bad: "if (digitalRead(4) == LOW {\n  delay(500;",
       good: "if (digitalRead(4) == LOW) {\n  delay(500);"
     },
@@ -237,7 +239,9 @@ window.ArduinoLabV8 = (function () {
       ru: "В коде спряталась русская/украинская буква (например, русская «с» вместо английской «c») или «кривые» кавычки из Word!",
       uk: "У коді заховалася кирилична літера (наприклад, «с» замість латинської «c») або фігурні лапки!",
       bad: "int с = 5; // русская «с»!",
-      good: "int c = 5; // латинская 'c'!"
+      bad_uk: "int с = 5; // кирилична «с»!",
+      good: "int c = 5; // латинская 'c'!",
+      good_uk: "int c = 5; // латинська 'c'!"
     },
     {
       key: "expected primary-expression before",
@@ -272,6 +276,7 @@ window.ArduinoLabV8 = (function () {
       ru: "Удалили функцию void setup() или void loop() — без них скетч Arduino не сможет запуститься!",
       uk: "Видалили функцію void setup() або void loop() — без них скетч Arduino не зможе запуститися!",
       bad: "void setup() { pinMode(13, OUTPUT); }\n// нет loop()!",
+      bad_uk: "void setup() { pinMode(13, OUTPUT); }\n// немає loop()!",
       good: "void setup() { pinMode(13, OUTPUT); }\nvoid loop() {}"
     },
     {
@@ -308,16 +313,20 @@ window.ArduinoLabV8 = (function () {
       list.innerHTML = `<div class="muted">${lang === "uk" ? "Нічого не знайдено. Спробуй ввести 1–2 слова з помилки (наприклад: expected, declared, loop)." : "Ничего не найдено. Попробуй ввести 1–2 слова из ошибки (например: expected, declared, loop)."}</div>`;
       return;
     }
-    list.innerHTML = filtered.map(e => `
+    list.innerHTML = filtered.map(e => {
+      const badCode = (lang === "uk" && e.bad_uk) ? e.bad_uk : e.bad;
+      const goodCode = (lang === "uk" && e.good_uk) ? e.good_uk : e.good;
+      return `
       <div class="err-card">
         <div class="err-code-key">❌ ${e.key.replace(/</g, "&lt;")}</div>
         <div style="font-size:0.9rem;">${lang === "uk" ? e.uk : e.ru}</div>
         <div class="err-diff">
-          <pre class="err-mini bad">❌ ${e.bad.replace(/</g, "&lt;")}</pre>
-          <pre class="err-mini good">✅ ${e.good.replace(/</g, "&lt;")}</pre>
+          <pre class="err-mini bad">❌ ${badCode.replace(/</g, "&lt;")}</pre>
+          <pre class="err-mini good">✅ ${goodCode.replace(/</g, "&lt;")}</pre>
         </div>
       </div>
-    `).join("");
+    `;
+    }).join("");
   }
 
   return {

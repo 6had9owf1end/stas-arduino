@@ -13,6 +13,11 @@
       course_sub: "От первых схем до умных гаджетов", open_tc: "🔌 Открыть Tinkercad ↗",
       filter_all: "Все задания", filter_todo: "Не решено", back_btn: "← К модулю",
       ask_gemini: "✨ Помощь в Gemini", ask_agy: "🚀 Для Antigravity",
+      copy_link: "🔗 Копировать ссылку",
+      turnin_png: "📸 Карточка результата (PNG)",
+      lab_tab_doctor: "🩺 Доктор схем (12 кейсов)",
+      lab_tab_errors: "🛠️ Переводчик ошибок C++",
+      lab_tab_bb: "🧪 Макетка и Резисторы",
       doc_title: "🩺 Доктор схем — Найди ошибку до запуска в Tinkercad!",
       doc_sub: "В каждой схеме спрятана частая ошибка, из-за которой схема не работает или сгорает. Найди её!",
       bb_title: "🧪 Интерактивный тренажёр макетной платы (830 точек)",
@@ -21,13 +26,24 @@
       hall_title: "🏆 Зал славы и достижения",
       hall_sub: "Проходи уроки, чини код и лечи схемы в «Докторе схем», чтобы открыть все значки!",
       next_stage: "Следующий уровень →", finish_task: "Завершить задание ✓",
-      check_btn: "Проверить ответ ✓", reset_btn: "Сбросить"
+      check_btn: "Проверить ответ ✓", reset_btn: "Сбросить",
+      page_title: "ArduinoLab — Интерактивный курс электроники",
+      theme_title: "Светлая / Тёмная тема",
+      teacher_title: "Режим преподавателя",
+      copy_task_title: "Скопировать прямую ссылку на задание",
+      err_placeholder: "Например: expected ';', was not declared, redefinition, expected '}'...",
+      trainer_hint_default: "Кликни на любую дырочку, чтобы увидеть, куда течёт ток!"
     },
     uk: {
       nav_course: "Курс", nav_lab: "Лабораторія", nav_hall: "Зал слави",
       course_sub: "Від перших схем до розумних гаджетів", open_tc: "🔌 Відкрити Tinkercad ↗",
       filter_all: "Усі завдання", filter_todo: "Не вирішено", back_btn: "← До модуля",
       ask_gemini: "✨ Допомога в Gemini", ask_agy: "🚀 Для Antigravity",
+      copy_link: "🔗 Копіювати посилання",
+      turnin_png: "📸 Картка результату (PNG)",
+      lab_tab_doctor: "🩺 Доктор схем (12 кейсів)",
+      lab_tab_errors: "🛠️ Перекладач помилок C++",
+      lab_tab_bb: "🧪 Макетка і Резистори",
       doc_title: "🩺 Доктор схем — Знайди помилку до запуску в Tinkercad!",
       doc_sub: "У кожній схемі захована часта помилка, через яку схема не працює або згорає. Знайдеш її?",
       bb_title: "🧪 Інтерактивний тренажер макетної плати (830 точок)",
@@ -36,7 +52,13 @@
       hall_title: "🏆 Зал слави та досягнення",
       hall_sub: "Проходь уроки, лагодь код і лікуй схеми в «Докторі схем», щоб відкрити всі значки!",
       next_stage: "Наступний рівень →", finish_task: "Завершити завдання ✓",
-      check_btn: "Перевірити відповідь ✓", reset_btn: "Скинути"
+      check_btn: "Перевірити відповідь ✓", reset_btn: "Скинути",
+      page_title: "ArduinoLab — Інтерактивний курс електроніки",
+      theme_title: "Світла / Темна тема",
+      teacher_title: "Режим викладача",
+      copy_task_title: "Скопіювати пряме посилання на завдання",
+      err_placeholder: "Наприклад: expected ';', was not declared, redefinition, expected '}'...",
+      trainer_hint_default: "Клікни по будь-якому отвору, щоб побачити, куди тече струм!"
     }
   };
 
@@ -92,10 +114,25 @@
     return xp;
   }
 
+  let activeResVal = "220";
+
   function applyStaticI18n() {
+    window.ARD_LANG = lang;
+    document.documentElement.lang = lang;
+    document.title = ui("page_title");
     document.querySelectorAll("[data-i18n]").forEach(el => {
       el.textContent = ui(el.dataset.i18n);
     });
+    const themeBtn = document.getElementById("btn-theme-toggle");
+    if (themeBtn) themeBtn.title = ui("theme_title");
+    const teacherBtn = document.getElementById("btn-teacher-toggle");
+    if (teacherBtn) teacherBtn.title = ui("teacher_title");
+    const copyTaskBtn = document.getElementById("btn-copy-task-link");
+    if (copyTaskBtn) copyTaskBtn.title = ui("copy_task_title");
+    const errIn = document.getElementById("err-search-input");
+    if (errIn) errIn.placeholder = ui("err_placeholder");
+    const trHint = document.getElementById("trainer-hint");
+    if (trHint) trHint.textContent = ui("trainer_hint_default");
   }
 
   function makeRingSvg(ratio) {
@@ -154,22 +191,24 @@
     try { history.replaceState(null, "", "#" + h); } catch {}
   }
 
+  function setLang(newLang) {
+    lang = (newLang === "uk") ? "uk" : "ru";
+    document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
+    applyStaticI18n();
+    renderSidebar();
+    renderModuleMap();
+    renderDoctor();
+    updateHeader();
+    showResistor(activeResVal);
+    if (window.ArduinoLabV8) {
+      const inp = document.getElementById("err-search-input");
+      window.ArduinoLabV8.renderErrorTranslator(lang, inp ? inp.value : "");
+    }
+    if (openTask) renderOpenTask();
+  }
+
   document.querySelectorAll(".lang-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      lang = btn.dataset.lang;
-      document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      applyStaticI18n();
-      renderSidebar();
-      renderModuleMap();
-      renderDoctor();
-      updateHeader();
-      if (window.ArduinoLabV8) {
-        const inp = document.getElementById("err-search-input");
-        window.ArduinoLabV8.renderErrorTranslator(lang, inp ? inp.value : "");
-      }
-      if (openTask) renderOpenTask();
-    });
+    btn.addEventListener("click", () => setLang(btn.dataset.lang));
   });
 
   document.querySelectorAll(".track-btn").forEach(btn => {
@@ -354,8 +393,8 @@
         if (sIdx === st.slides.length - 1) markStageSolved(openTask, activeStageIdx);
         renderStageDots();
         const leadHtml = s.lead ? `<p class="slide-lead">${t(s.lead)}</p>` : "";
-        const visualHtml = (s.visual && window.SLIDE_VISUALS && window.SLIDE_VISUALS[s.visual])
-          ? `<div class="slide-visual">${window.SLIDE_VISUALS[s.visual]}</div>` : "";
+        const visualHtml = (s.visual && window.getSlideVisual)
+          ? `<div class="slide-visual">${window.getSlideVisual(s.visual, lang)}</div>` : "";
         const specsHtml = s.specs
           ? `<div class="slide-specs">${s.specs.map(sp => `<div class="spec-chip"><span class="spec-k">${t(sp.k)}</span><strong class="spec-v">${t(sp.v)}</strong></div>`).join("")}</div>`
           : "";
@@ -389,7 +428,7 @@
         mount.querySelector("#sl-prev").onclick = () => { if (sIdx > 0) { sIdx--; drawSlide(); } };
         mount.querySelector("#sl-next").onclick = () => {
           if (sIdx < st.slides.length - 1) { sIdx++; drawSlide(); }
-          else { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = "✅ Слайд-урок пройден!"; }
+          else { markStageSolved(openTask, activeStageIdx); renderStageDots(); toast.textContent = lang === "uk" ? "✅ Слайд-урок пройдено!" : "✅ Слайд-урок пройден!"; }
         };
         mount.querySelectorAll(".slide-pip").forEach(p => p.onclick = () => { sIdx = +p.dataset.i; drawSlide(); });
       };
@@ -399,12 +438,12 @@
     // 2. INTERACTIVE ARDUINO UNO ANATOMY
     else if (st.type === "anatomy") {
       const ZONES = [
-        { id: "usb", x: 14, y: 46, w: 62, h: 48, title: "USB-порт (Type-B)", ru: "Через него плата получает 5V питания и принимает твой код с компьютера. Выдёргивай кабель именно отсюда!", uk: "Через нього плата отримує 5V живлення і приймає твій код з комп'ютера. Витягуй кабель саме звідси!" },
-        { id: "reset", x: 74, y: 20, w: 28, h: 28, title: "Кнопка RESET", ru: "Перезапускает программу с самого начала (строчка setup()), не стирая код.", uk: "Перезапускає програму спочатку (setup()), не стираючи код." },
-        { id: "dig", x: 146, y: 14, w: 256, h: 32, title: "Цифровые пины D0–D13 (и ~PWM)", ru: "Главные «руки» Arduino! Подают 5V (HIGH) или 0V (LOW) и читают кнопки. Пины с волной ~ (3,5,6,9,10,11) умеют плавно менять яркость! D0 и D1 не трогаем (там USB).", uk: "Головні «руки» Arduino! Подають 5V (HIGH) або 0V (LOW) і читають кнопки. Піни з хвилею ~ (3,5,6,9,10,11) змінюють яскравість плавно! D0 і D1 не чіпаємо." },
-        { id: "mcu", x: 196, y: 122, w: 170, h: 44, title: "Микроконтроллер ATmega328P", ru: "Настоящий «мозг» платы! Внутри хранится твоя программа (32 КБ памяти) и выполняется 16 миллионов операций в секунду!", uk: "Справжній «мозок» плати! Всередині зберігається твоя програма (32 КБ) і виконується 16 млн операцій за секунду!" },
-        { id: "pwr", x: 178, y: 178, w: 102, h: 30, title: "Питание: 5V, 3.3V, GND, Vin", ru: "5V — главный плюс для датчиков и экрана. GND — общий минус (земля, на плате их 3 шт., все соединены внутри!). Никогда не замыкай 5V напрямую на GND!", uk: "5V — головний плюс для датчиків та екрана. GND — спільний мінус (земля, їх 3 шт., усі з'єднані всередині!). Ніколи не замикай 5V на GND!" },
-        { id: "ana", x: 294, y: 178, w: 112, h: 30, title: "Аналоговые входы A0–A5", ru: "Читают плавные сигналы датчиков от 0 до 1023 (фоторезистор, потенциометр, звук). А A4 и A5 также работают для связи двух Arduino (I2C)!", uk: "Читають плавні сигнали датчиків від 0 до 1023 (фоторезистор, потенціометр, звук). А A4 і A5 також з'єднують дві Arduino (I2C)!" }
+        { id: "usb", x: 14, y: 46, w: 62, h: 48, title: { ru: "USB-порт (Type-B)", uk: "USB-порт (Type-B)" }, ru: "Через него плата получает 5V питания и принимает твой код с компьютера. Выдёргивай кабель именно отсюда!", uk: "Через нього плата отримує 5V живлення і приймає твій код з комп'ютера. Витягуй кабель саме звідси!" },
+        { id: "reset", x: 74, y: 20, w: 28, h: 28, title: { ru: "Кнопка RESET", uk: "Кнопка RESET" }, ru: "Перезапускает программу с самого начала (строчка setup()), не стирая код.", uk: "Перезапускає програму спочатку (setup()), не стираючи код." },
+        { id: "dig", x: 146, y: 14, w: 256, h: 32, title: { ru: "Цифровые пины D0–D13 (и ~PWM)", uk: "Цифрові піни D0–D13 (і ~PWM)" }, ru: "Главные «руки» Arduino! Подают 5V (HIGH) или 0V (LOW) и читают кнопки. Пины с волной ~ (3,5,6,9,10,11) умеют плавно менять яркость! D0 и D1 не трогаем (там USB).", uk: "Головні «руки» Arduino! Подають 5V (HIGH) або 0V (LOW) і читають кнопки. Піни з хвилею ~ (3,5,6,9,10,11) змінюють яскравість плавно! D0 і D1 не чіпаємо." },
+        { id: "mcu", x: 196, y: 122, w: 170, h: 44, title: { ru: "Микроконтроллер ATmega328P", uk: "Мікроконтролер ATmega328P" }, ru: "Настоящий «мозг» платы! Внутри хранится твоя программа (32 КБ памяти) и выполняется 16 миллионов операций в секунду!", uk: "Справжній «мозок» плати! Всередині зберігається твоя програма (32 КБ) і виконується 16 млн операцій за секунду!" },
+        { id: "pwr", x: 178, y: 178, w: 102, h: 30, title: { ru: "Питание: 5V, 3.3V, GND, Vin", uk: "Живлення: 5V, 3.3V, GND, Vin" }, ru: "5V — главный плюс для датчиков и экрана. GND — общий минус (земля, на плате их 3 шт., все соединены внутри!). Никогда не замыкай 5V напрямую на GND!", uk: "5V — головний плюс для датчиків та екрана. GND — спільний мінус (земля, їх 3 шт., усі з'єднані всередині!). Ніколи не замикай 5V на GND!" },
+        { id: "ana", x: 294, y: 178, w: 112, h: 30, title: { ru: "Аналоговые входы A0–A5", uk: "Аналогові входи A0–A5" }, ru: "Читают плавные сигналы датчиков от 0 до 1023 (фоторезистор, потенциометр, звук). А A4 и A5 также работают для связи двух Arduino (I2C)!", uk: "Читають плавні сигнали датчиків від 0 до 1023 (фоторезистор, потенціометр, звук). А A4 і A5 також з'єднують дві Arduino (I2C)!" }
       ];
       const visited = new Set();
       mount.innerHTML = `
@@ -427,9 +466,9 @@
             ${ZONES.map(z => `<rect class="hotspot" data-zid="${z.id}" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="6" fill="#facc15" fill-opacity="0.22" stroke="#facc15" stroke-width="2" stroke-dasharray="4 3"/>`).join("")}
           </svg>
           <div class="anatomy-info" id="ana-box">
-            <span class="anatomy-chip">Изучено: 0 / ${ZONES.length}</span>
-            <h3 style="margin:6px 0;">Кликни на любую жёлтую зону на плате!</h3>
-            <p class="muted">Узнай, за что отвечает каждый разъём Arduino Uno R3.</p>
+            <span class="anatomy-chip">${lang === "uk" ? "Вивчено" : "Изучено"}: 0 / ${ZONES.length}</span>
+            <h3 style="margin:6px 0;">${lang === "uk" ? "Клікни по будь-якій жовтій зоні на платі!" : "Кликни на любую жёлтую зону на плате!"}</h3>
+            <p class="muted">${lang === "uk" ? "Дізнайся, за що відповідає кожен роз'єм Arduino Uno R3." : "Узнай, за что отвечает каждый разъём Arduino Uno R3."}</p>
           </div>
         </div>
       `;
@@ -440,14 +479,14 @@
           hs.setAttribute("stroke", "#22c55e");
           hs.setAttribute("fill", "#22c55e");
           mount.querySelector("#ana-box").innerHTML = `
-            <span class="anatomy-chip">Изучено: ${visited.size} / ${ZONES.length}</span>
-            <h3 style="margin:6px 0;">${z.title}</h3>
+            <span class="anatomy-chip">${lang === "uk" ? "Вивчено" : "Изучено"}: ${visited.size} / ${ZONES.length}</span>
+            <h3 style="margin:6px 0;">${t(z.title)}</h3>
             <p style="margin:0;font-size:0.95rem;">${z[lang]}</p>
           `;
           if (visited.size >= 5) {
             markStageSolved(openTask, activeStageIdx);
             renderStageDots();
-            toast.textContent = "🎉 Отлично! Ты разобрался с анатомией Arduino Uno!";
+            toast.textContent = lang === "uk" ? "🎉 Чудово! Ти розібрався з анатомією Arduino Uno!" : "🎉 Отлично! Ты разобрался с анатомией Arduino Uno!";
           }
         });
       });
@@ -488,7 +527,7 @@
           b.className = "match-item" + (pairedLeft !== undefined ? " paired" : "");
           b.innerHTML = (pairedLeft !== undefined ? `<span class="pair-badge">${+pairedLeft + 1}</span>` : "") + item.text;
           b.onclick = () => {
-            if (selLeft === null) { toast.textContent = "Сначала выбери описание слева!"; return; }
+            if (selLeft === null) { toast.textContent = lang === "uk" ? "Спочатку обери опис ліворуч!" : "Сначала выбери описание слева!"; return; }
             Object.keys(assignments).forEach(k => { if (assignments[k] === item.origIdx) delete assignments[k]; });
             assignments[selLeft] = item.origIdx;
             selLeft = null;
@@ -504,10 +543,14 @@
           if (okCount === st.pairs.length) {
             markStageSolved(openTask, activeStageIdx);
             renderStageDots();
-            toast.textContent = `🏆 Все ${okCount}/${st.pairs.length} пар соединены идеально!`;
+            toast.textContent = lang === "uk"
+              ? `🏆 Усі ${okCount}/${st.pairs.length} пар поєднано ідеально!`
+              : `🏆 Все ${okCount}/${st.pairs.length} пар соединены идеально!`;
             mount.querySelectorAll(".match-item").forEach(x => x.classList.add("correct"));
           } else {
-            toast.textContent = `Совпало ${okCount} из ${st.pairs.length}. Проверь пары и попробуй снова!`;
+            toast.textContent = lang === "uk"
+              ? `Збіглося ${okCount} із ${st.pairs.length}. Перевір пари та спробуй ще раз!`
+              : `Совпало ${okCount} из ${st.pairs.length}. Проверь пары и попробуй снова!`;
           }
         };
       };
@@ -539,9 +582,9 @@
         if (allRight) {
           markStageSolved(openTask, activeStageIdx);
           renderStageDots();
-          toast.textContent = "🎯 Идеально! Ни на одну ловушку не попался!";
+          toast.textContent = lang === "uk" ? "🎯 Ідеально! На жодну пастку не попався!" : "🎯 Идеально! Ни на одну ловушку не попался!";
         } else {
-          toast.textContent = "Посмотри на красные строчки — где-то спряталась ловушка или пропущен верный вариант!";
+          toast.textContent = lang === "uk" ? "Поглянь на червоні рядки — десь заховалася пастка або пропущено правильний варіант!" : "Посмотри на красные строчки — где-то спряталась ловушка или пропущен верный вариант!";
         }
       };
     }
@@ -573,9 +616,9 @@
         if (missing.length === 0) {
           markStageSolved(openTask, activeStageIdx);
           renderStageDots();
-          toast.textContent = "🎉 Код принят! Всё написано верно — можно копировать в Tinkercad и Arduino IDE!";
+          toast.textContent = lang === "uk" ? "🎉 Код прийнято! Усе написано правильно — можна копіювати у Tinkercad та Arduino IDE!" : "🎉 Код принят! Всё написано верно — можно копировать в Tinkercad и Arduino IDE!";
         } else {
-          toast.textContent = "Чего-то не хватает в коде! Загляни в подсказки справа 💡";
+          toast.textContent = lang === "uk" ? "Чогось не вистачає в коді! Зазирни в підказки праворуч 💡" : "Чего-то не хватает в коде! Загляни в подсказки справа 💡";
         }
       };
     }
@@ -594,12 +637,12 @@
           </div>
         </div>
         <div class="schematic-wrap" id="td-svg-mount"></div>
-        <div class="hint-bar" id="td-hint">Наведи на подсвеченный провод или деталь — покажу точную дырочку!</div>
+        <div class="hint-bar" id="td-hint">${lang === "uk" ? "Наведи на підсвічений дріт або деталь — покажу точний отвір!" : "Наведи на подсвеченный провод или деталь — покажу точную дырочку!"}</div>
         <details class="ide-hint" style="margin-top:12px;">
-          <summary>📋 Показать список деталей и полную таблицу распиновки</summary>
+          <summary>📋 ${lang === "uk" ? "Показати список деталей і повну таблицю розпіновки" : "Показать список деталей и полную таблицу распиновки"}</summary>
           <ul class="parts-list" style="margin-top:10px;">${ld.parts.map(p => `<li>🧰 ${p}</li>`).join("")}</ul>
           <div class="table-wrap">
-            <table><thead><tr><th>Откуда</th><th>Куда</th><th>Провод</th><th>Заметка</th></tr></thead>
+            <table><thead><tr><th>${lang === "uk" ? "Звідки" : "Откуда"}</th><th>${lang === "uk" ? "Куди" : "Куда"}</th><th>${lang === "uk" ? "Дріт" : "Провод"}</th><th>${lang === "uk" ? "Нотатка" : "Заметка"}</th></tr></thead>
             <tbody>${ld.pinTable.map(r => `<tr><td><strong>${r.from}</strong></td><td>${r.to}</td><td>${r.wire}</td><td>${r.note}</td></tr>`).join("")}</tbody></table>
           </div>
         </details>
@@ -654,7 +697,7 @@
         if (curStep === 0) {
           markStageSolved(openTask, activeStageIdx);
           renderStageDots();
-          toast.textContent = "🔌 Отлично! Схема собрана!";
+          toast.textContent = lang === "uk" ? "🔌 Чудово! Схему зібрано!" : "🔌 Отлично! Схема собрана!";
         } else if (curStep < ld.steps.length) {
           applyCircuitStep(curStep + 1);
         } else {
@@ -680,7 +723,7 @@
           if (ch.size === st.items.length) {
             markStageSolved(openTask, activeStageIdx);
             renderStageDots();
-            toast.textContent = "🛡️ Отлично! Все 5 правил безопасности пройдены!";
+            toast.textContent = lang === "uk" ? "🛡️ Чудово! Усі 5 правил безпеки пройдено!" : "🛡️ Отлично! Все 5 правил безопасности пройдены!";
           }
         };
         mount.appendChild(lbl);
@@ -700,7 +743,7 @@
             renderStageDots();
           } else {
             b.classList.add("wrong");
-            mount.querySelector("#qs-exp").textContent = "Подумай ещё раз 😉";
+            mount.querySelector("#qs-exp").textContent = lang === "uk" ? "Подумай ще раз 😉" : "Подумай ещё раз 😉";
           }
         };
         ow.appendChild(b);
@@ -770,12 +813,12 @@
     };
     document.getElementById("task-ask-gemini").onclick = async () => {
       try { await navigator.clipboard.writeText(buildPrompt(false)); } catch {}
-      toast.textContent = "✅ Вопрос скопирован! Открываю Google Gemini — нажми Ctrl+V.";
+      toast.textContent = lang === "uk" ? "✅ Запитання скопійовано! Відкриваю Google Gemini — натисни Ctrl+V." : "✅ Вопрос скопирован! Открываю Google Gemini — нажми Ctrl+V.";
       window.open("https://gemini.google.com/app", "_blank", "noopener");
     };
     document.getElementById("task-copy-agy").onclick = async () => {
       try { await navigator.clipboard.writeText(buildPrompt(true)); } catch {}
-      toast.textContent = "✅ Вопрос для Antigravity скопирован в буфер!";
+      toast.textContent = lang === "uk" ? "✅ Запитання для Antigravity скопійовано в буфер!" : "✅ Вопрос для Antigravity скопирован в буфер!";
     };
 
     // V8.0: Deep link sync + Copy Link + Teacher Bar + Turn-In PNG Card
@@ -861,17 +904,17 @@
   // ==================== ЗАЛ СЛАВЫ ====================
   function renderHall(xp) {
     let rank = lang === "uk" ? "Новачок 🌱" : "Новичок 🌱";
-    if (xp >= 150) rank = "Знаток 6W 💡";
+    if (xp >= 150) rank = lang === "uk" ? "Знавець 6W 💡" : "Знаток 6W 💡";
     if (xp >= 350) rank = "Доктор схем 🩺";
-    if (xp >= 600) rank = "Юный Инженер 🏆";
+    if (xp >= 600) rank = lang === "uk" ? "Юний Інженер 🏆" : "Юный Инженер 🏆";
     document.getElementById("hall-rank").textContent = `${rank} • ${xp} XP`;
 
     const bugCount = Object.keys(state.bugs).length;
     const achs = [
-      { icon: "🧠", title: "Мастер 6W", desc: "Завершить Модуль 1", ok: getModuleProgress(modules[0]) >= 1 },
-      { icon: "🩺", title: "Доктор схем", desc: "Найти все 4 ошибки в Лаборатории", ok: bugCount >= bugs.length },
-      { icon: "🚦", title: "Повелитель светофора", desc: "Завершить Модуль 2", ok: getModuleProgress(modules[1]) >= 1 },
-      { icon: "🌈", title: "Инженер датчиков", desc: "Завершить Модуль 3", ok: getModuleProgress(modules[2]) >= 1 }
+      { icon: "🧠", title: lang === "uk" ? "Майстер 6W" : "Мастер 6W", desc: lang === "uk" ? "Завершити Модуль 1" : "Завершить Модуль 1", ok: getModuleProgress(modules[0]) >= 1 },
+      { icon: "🩺", title: "Доктор схем", desc: lang === "uk" ? `Знайти всі ${bugs.length} помилок у Лабораторії` : `Найти все ${bugs.length} ошибок в Лаборатории`, ok: bugCount >= bugs.length },
+      { icon: "🚦", title: lang === "uk" ? "Володар світлофора" : "Повелитель светофора", desc: lang === "uk" ? "Завершити Модуль 2" : "Завершить Модуль 2", ok: getModuleProgress(modules[1]) >= 1 },
+      { icon: "🌈", title: lang === "uk" ? "Інженер датчиків" : "Инженер датчиков", desc: lang === "uk" ? "Завершити Модуль 3" : "Завершить Модуль 3", ok: getModuleProgress(modules[2]) >= 1 }
     ];
     document.getElementById("achievements-grid").innerHTML = achs.map(a => `
       <div class="ach-card ${a.ok ? "unlocked" : ""}">
@@ -910,31 +953,44 @@
 
     const rowsY = { "-": 25, "+": 37, A: 68, B: 84, C: 100, D: 116, E: 132, F: 174, G: 190, H: 206, I: 222, J: 238 };
     const holes = [];
-    const addHole = (cx, cy, group, desc) => {
+    const addHole = (cx, cy, group, descObj) => {
       const c = document.createElementNS(NS, "circle");
       c.setAttribute("cx", cx); c.setAttribute("cy", cy); c.setAttribute("r", "4.3");
       c.setAttribute("fill", "#334155"); c.style.cursor = "pointer"; c.dataset.group = group;
       c.onclick = () => {
         holes.forEach(h => { const same = h.dataset.group === group; h.setAttribute("fill", same ? "#10b981" : "#334155"); h.setAttribute("r", same ? "5.4" : "4.3"); });
-        hint.textContent = desc;
+        hint.textContent = t(descObj);
       };
       svg.appendChild(c); holes.push(c);
     };
     for (let c = 1; c <= cols; c++) {
       const x = startX + (c - 1) * step, half = c <= splitCol ? "L" : "R";
-      addHole(x, rowsY["-"], `neg-${half}`, `Синяя шина (−) — соединена только до жёлтого разрыва посередине!`);
-      addHole(x, rowsY["+"], `pos-${half}`, `Красная шина (+) — соединена только до жёлтого разрыва посередине!`);
-      ["A","B","C","D","E"].forEach(r => addHole(x, rowsY[r], `t-${c}`, `Столбец ${c} (A–E): соединены эти 5 дырочек!`));
-      ["F","G","H","I","J"].forEach(r => addHole(x, rowsY[r], `b-${c}`, `Столбец ${c} (F–J): соединены эти 5 дырочек!`));
+      addHole(x, rowsY["-"], `neg-${half}`, { ru: "Синяя шина (−) — соединена только до жёлтого разрыва посередине!", uk: "Синя шина (−) — з'єднана лише до жовтого розриву посередині!" });
+      addHole(x, rowsY["+"], `pos-${half}`, { ru: "Красная шина (+) — соединена только до жёлтого разрыва посередине!", uk: "Червона шина (+) — з'єднана лише до жовтого розриву посередині!" });
+      ["A","B","C","D","E"].forEach(r => addHole(x, rowsY[r], `t-${c}`, { ru: `Столбец ${c} (A–E): соединены эти 5 дырочек!`, uk: `Стовпчик ${c} (A–E): з'єднані ці 5 отворів!` }));
+      ["F","G","H","I","J"].forEach(r => addHole(x, rowsY[r], `b-${c}`, { ru: `Столбец ${c} (F–J): соединены эти 5 дырочек!`, uk: `Стовпчик ${c} (F–J): з'єднані ці 5 отворів!` }));
     }
   }
 
   const RES_DATA = {
-    "220": { title: "220 Ом — защита светодиодов и подсветки LCD", bands: ["#ef4444", "#ef4444", "#7c2d12", "#ca8a04"], names: "Красный — Красный — Коричневый — Золотой" },
-    "1000": { title: "1 кОм — контраст V0 экрана LCD и матрица 8×8", bands: ["#7c2d12", "#0f172a", "#ef4444", "#ca8a04"], names: "Коричневый — Чёрный — Красный — Золотой" },
-    "10000": { title: "10 кОм — делитель для фоторезистора и датчиков", bands: ["#7c2d12", "#0f172a", "#f97316", "#ca8a04"], names: "Коричневый — Чёрный — Оранжевый — Золотой" }
+    "220": {
+      title: { ru: "220 Ом — защита светодиодов и подсветки LCD", uk: "220 Ом — захист світлодіодів та підсвітки LCD" },
+      bands: ["#ef4444", "#ef4444", "#7c2d12", "#ca8a04"],
+      names: { ru: "Красный — Красный — Коричневый — Золотой", uk: "Червоний — Червоний — Коричневий — Золотий" }
+    },
+    "1000": {
+      title: { ru: "1 кОм — контраст V0 экрана LCD и матрица 8×8", uk: "1 кОм — контраст V0 екрана LCD і матриця 8×8" },
+      bands: ["#7c2d12", "#0f172a", "#ef4444", "#ca8a04"],
+      names: { ru: "Коричневый — Чёрный — Красный — Золотой", uk: "Коричневий — Чорний — Червоний — Золотий" }
+    },
+    "10000": {
+      title: { ru: "10 кОм — делитель для фоторезистора и датчиков", uk: "10 кОм — дільник для фоторезистора й датчиків" },
+      bands: ["#7c2d12", "#0f172a", "#f97316", "#ca8a04"],
+      names: { ru: "Коричневый — Чёрный — Оранжевый — Золотой", uk: "Коричневий — Чорний — Помаранчевий — Золотий" }
+    }
   };
   function showResistor(val) {
+    activeResVal = val;
     const info = RES_DATA[val];
     document.getElementById("res-visual").innerHTML = `
       <svg width="210" height="64" viewBox="0 0 210 64">
@@ -943,7 +999,7 @@
         <rect x="64" y="13" width="12" height="38" fill="${info.bands[0]}"/><rect x="88" y="13" width="12" height="38" fill="${info.bands[1]}"/>
         <rect x="112" y="13" width="12" height="38" fill="${info.bands[2]}"/><rect x="142" y="13" width="10" height="38" fill="${info.bands[3]}"/>
       </svg>
-      <div><strong>${info.title}</strong><div class="muted" style="font-size:0.86rem;">${info.names}</div></div>
+      <div><strong>${t(info.title)}</strong><div class="muted" style="font-size:0.86rem;">${t(info.names)}</div></div>
     `;
   }
   document.querySelectorAll(".res-preset").forEach(b => b.onclick = () => showResistor(b.dataset.r));
@@ -974,6 +1030,10 @@
     const raw = (window.location.hash || "").replace(/^#/, "");
     if (!raw) return;
     const params = new URLSearchParams(raw);
+
+    if (params.has("lang")) {
+      setLang(params.get("lang"));
+    }
 
     if (params.has("hall")) {
       switchTopPage("hall");
