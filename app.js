@@ -729,7 +729,7 @@
           const pairedLeft = Object.keys(assignments).find(k => assignments[k] === item.origIdx);
           const b = document.createElement("button");
           b.className = "match-item" + (pairedLeft !== undefined ? " paired" : "");
-          b.innerHTML = (pairedLeft !== undefined ? `<span class="pair-badge">${+pairedLeft + 1}</span>` : "") + item.text;
+          b.innerHTML = (pairedLeft !== undefined ? `<span class="pair-badge">${+pairedLeft + 1}</span>` : "") + t(item.text);
           b.onclick = () => {
             if (selLeft === null) { toast.textContent = lang === "uk" ? "Спочатку обери опис ліворуч!" : "Сначала выбери описание слева!"; return; }
             Object.keys(assignments).forEach(k => { if (assignments[k] === item.origIdx) delete assignments[k]; });
@@ -1110,13 +1110,33 @@
     }
   }
 
-  // ==================== ЛАБОРАТОРИЯ: ДОКТОР СХЕМ (12 КЕЙСОВ + ИНТЕРАКТИВНЫЙ ФИКС) ====================
+  // ==================== ЛАБОРАТОРИЯ: ДОКТОР СХЕМ (12 КЕЙСОВ + ФИЛЬТР ПО МОДУЛЯМ + ИНТЕРАКТИВНЫЙ ФИКС) ====================
   let doctorShowFixed = false;
+  let activeDoctorMod = "all";
 
   function renderDoctor() {
+    const modWrap = document.getElementById("doctor-mod-filters");
+    if (modWrap) {
+      const modKeys = ["all", "М1", "М2", "М3", "М4", "М5"];
+      modWrap.innerHTML = "";
+      modKeys.forEach(mk => {
+        const b = document.createElement("button");
+        b.className = "level-pill" + (activeDoctorMod === mk ? " active" : "");
+        b.textContent = mk === "all" ? (lang === "uk" ? "🎯 Усі (12)" : "🎯 Все (12)") : mk;
+        b.onclick = () => {
+          activeDoctorMod = mk;
+          const firstIdx = bugs.findIndex(x => mk === "all" || x.mod === mk);
+          if (firstIdx >= 0) { activeBugIdx = firstIdx; doctorShowFixed = !!state.bugs[bugs[firstIdx].id]; }
+          renderDoctor();
+        };
+        modWrap.appendChild(b);
+      });
+    }
+
     const pills = document.getElementById("doctor-pills");
     pills.innerHTML = "";
     bugs.forEach((b, i) => {
+      if (activeDoctorMod !== "all" && b.mod !== activeDoctorMod) return;
       const btn = document.createElement("button");
       const solved = !!state.bugs[b.id];
       btn.className = "step-pill" + (i === activeBugIdx ? " active" : "");
