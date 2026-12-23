@@ -1,7 +1,7 @@
 // ============================================================
 //  ARDUINOLAB PWA SERVICE WORKER (OFFLINE / BLACKOUT READY)
 // ============================================================
-const CACHE_NAME = "arduinolab-offline-v84";
+const CACHE_NAME = "arduinolab-offline-v85";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -18,6 +18,7 @@ const ASSETS_TO_CACHE = [
   "./scheme-drills.js",
   "./schematic-engine.js",
   "./v8-features.js",
+  "./slides-config.js",
   "./app.js",
   "./extension/icons/icon48.png",
   "./extension/icons/icon128.png"

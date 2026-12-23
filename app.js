@@ -89,7 +89,64 @@
   let activeLevel = "all";
   let openTask = null;
   let activeStageIdx = 0;
+  let activeSlidesMode = false;
+  let activeSlidesPart = "A";
   let activeBugIdx = 0;
+
+  // ==================== GOOGLE SLIDES CONFIG HELPERS ====================
+  function getFlatLessons() {
+    const out = [];
+    let num = 1;
+    modules.forEach((mod, modIdx) => {
+      (mod.lessons || []).forEach((lesson, lesIdx) => {
+        out.push({ modIdx, lesIdx, globalNum: num++, mod, lesson });
+      });
+    });
+    return out;
+  }
+
+  function getLessonContextForTask(tk) {
+    if (!tk) return null;
+    const flat = getFlatLessons();
+    for (const item of flat) {
+      if ((item.lesson.tasks || []).some(x => x.id === tk.id)) return item;
+    }
+    return flat[0] || null;
+  }
+
+  function normalizeSlidesUrl(raw) {
+    const s = String(raw || "").trim();
+    if (!s || !/^https:\/\//i.test(s)) return "";
+    // Graceful conversion if an /edit link is pasted instead of /embed
+    if (/^https:\/\/docs\.google\.com\/presentation\/d\/[^/]+\/edit/i.test(s)) {
+      return s.replace(/\/edit.*$/i, "/embed");
+    }
+    return s;
+  }
+
+  function getSlidesEmbedUrl(globalNum, part, curLang) {
+    const cfg = window.SLIDES_CONFIG || {};
+    const entry = cfg[globalNum];
+    if (!entry) return "";
+    const partObj = entry[part === "B" ? "B" : "A"];
+    if (!partObj) return "";
+    return normalizeSlidesUrl(partObj[curLang === "uk" ? "uk" : "ru"]);
+  }
+
+  function openLessonSlides(ctx, part = "A") {
+    if (!ctx || !ctx.lesson || !ctx.lesson.tasks || !ctx.lesson.tasks.length) return;
+    activeModuleIdx = ctx.modIdx;
+    switchTopPage("course");
+    renderSidebar();
+    renderModuleMap();
+    openTask = ctx.lesson.tasks[0];
+    activeStageIdx = 0;
+    activeSlidesMode = true;
+    activeSlidesPart = (String(part || "A").toUpperCase() === "B") ? "B" : "A";
+    document.getElementById("module-map-view").classList.add("hidden");
+    document.getElementById("task-detail-view").classList.remove("hidden");
+    renderOpenTask();
+  }
 
   const CAMP_DAYS = [
     {
@@ -453,7 +510,22 @@
       if (!visible.length) return;
       const g = document.createElement("div");
       g.className = "lesson-group";
-      g.innerHTML = `<div class="lesson-group-title">${t(lesson.label)}</div>`;
+      const lessonCtx = getFlatLessons().find(x => x.lesson === lesson);
+      const slidesBtnLabel = lang === "uk" ? "📽 Презентація" : "📽 Презентация";
+      const titleBar = document.createElement("div");
+      titleBar.className = "lesson-group-title";
+      const titleSpan = document.createElement("span");
+      titleSpan.textContent = t(lesson.label);
+      titleBar.appendChild(titleSpan);
+      if (lessonCtx) {
+        const sBtn = document.createElement("button");
+        sBtn.type = "button";
+        sBtn.className = "btn-lesson-slides";
+        sBtn.textContent = slidesBtnLabel;
+        sBtn.addEventListener("click", () => openLessonSlides(lessonCtx, "A"));
+        titleBar.appendChild(sBtn);
+      }
+      g.appendChild(titleBar);
       const grid = document.createElement("div");
       grid.className = "task-nodes-grid";
 
@@ -474,6 +546,7 @@
         node.addEventListener("click", () => {
           openTask = tk;
           activeStageIdx = 0;
+          activeSlidesMode = false;
           document.getElementById("module-map-view").classList.add("hidden");
           document.getElementById("task-detail-view").classList.remove("hidden");
           renderOpenTask();
@@ -505,6 +578,7 @@
 
   function closeTask() {
     openTask = null;
+    activeSlidesMode = false;
     document.getElementById("task-detail-view").classList.add("hidden");
     document.getElementById("module-map-view").classList.remove("hidden");
   }
@@ -512,16 +586,18 @@
     closeTask(); renderSidebar(); renderModuleMap();
   });
 
-  // ==================== STAGE RENDERER (ALL 7 MECHANICS!) ====================
+  // ==================== STAGE RENDERER (ALL 7 MECHANICS + SLIDES ROOM!) ====================
   function renderLessonFlowStrip(st) {
     const strip = document.getElementById("lesson-flow-strip");
     if (!strip || !st) return;
-    const activeKind =
+    const activeKind = activeSlidesMode ? "slides" : (
       st.type === "slides" ? "theory" :
       (st.type === "circuit" || st.type === "anatomy" || st.type === "component_anatomy") ? "scheme" :
       (st.type === "wire_fix" || st.type.endsWith("_sim") || st.type === "tinkercad_mission") ? "sim" :
-      st.type === "code_fix" ? "code" : "test";
+      st.type === "code_fix" ? "code" : "test"
+    );
     const steps = [
+      { k: "slides", ru: "📽 Презентация", uk: "📽 Презентація" },
       { k: "theory", ru: "📄 Теория", uk: "📄 Теорія" },
       { k: "scheme", ru: "🔌 Схема", uk: "🔌 Схема" },
       { k: "sim",    ru: "🎛️ Симулятор / Доктор", uk: "🎛️ Симулятор / Доктор" },
@@ -529,9 +605,165 @@
       { k: "test",   ru: "✅ Тест", uk: "✅ Тест" }
     ];
     strip.innerHTML = steps.map((item, idx) =>
-      `<span class="flow-pill ${item.k === activeKind ? "active" : ""}">${lang === "uk" ? item.uk : item.ru}</span>` +
+      `<button type="button" class="flow-pill flow-pill-btn ${item.k === activeKind ? "active" : ""}" data-flow="${item.k}">${lang === "uk" ? item.uk : item.ru}</button>` +
       (idx < steps.length - 1 ? `<span class="flow-sep">→</span>` : "")
     ).join("");
+
+    strip.querySelectorAll("[data-flow]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.flow;
+        if (k === "slides") {
+          activeSlidesMode = true;
+          renderOpenTask();
+          return;
+        }
+        activeSlidesMode = false;
+        const ctx = getLessonContextForTask(openTask);
+        if (ctx) {
+          const wantTypes =
+            k === "theory" ? ["slides"] :
+            k === "scheme" ? ["circuit", "anatomy", "component_anatomy"] :
+            k === "sim"    ? ["wire_fix", "pwm_sim", "serial_sim", "servo_sim", "lcd_sim", "seg7_sim", "keypad_sim", "tinkercad_mission"] :
+            k === "code"   ? ["code_fix"] :
+            ["quiz_single", "multi_trap", "match"];
+          // First check current task
+          const curIdx = openTask.stages.findIndex(s => wantTypes.includes(s.type));
+          if (curIdx >= 0) { activeStageIdx = curIdx; renderOpenTask(); return; }
+          // Otherwise check sibling tasks in same lesson
+          for (const tk of (ctx.lesson.tasks || [])) {
+            const si = tk.stages.findIndex(s => wantTypes.includes(s.type));
+            if (si >= 0) { openTask = tk; activeStageIdx = si; renderOpenTask(); return; }
+          }
+        }
+        renderOpenTask();
+      });
+    });
+  }
+
+  function renderSlidesRoom(ctx, mount, toast) {
+    const num = ctx ? ctx.globalNum : 1;
+    const lesLabel = ctx ? t(ctx.lesson.label) : "";
+    const embedUrl = getSlidesEmbedUrl(num, activeSlidesPart, lang);
+    const isUk = lang === "uk";
+    const partLabel = activeSlidesPart === "B" ? (isUk ? "Частина Б" : "Часть Б") : (isUk ? "Частина А" : "Часть А");
+    const langLabel = isUk ? "UA" : "RU";
+    const fsOpenTxt = isUk ? "⛶ Відкрити на весь екран" : "⛶ Открыть на весь экран";
+    const fsExitTxt = isUk ? "✕ Вийти з повного екрана" : "✕ Выйти из полного экрана";
+
+    mount.innerHTML = `
+      <div class="slides-room-card">
+        <div class="slides-room-bar">
+          <div class="slides-part-switch" role="group">
+            <button type="button" class="slides-part-btn ${activeSlidesPart === "A" ? "active" : ""}" data-part="A">${isUk ? "Частина А" : "Часть А"}</button>
+            <button type="button" class="slides-part-btn ${activeSlidesPart === "B" ? "active" : ""}" data-part="B">${isUk ? "Частина Б" : "Часть Б"}</button>
+          </div>
+          <div class="slides-bar-right">
+            <span class="slides-lang-badge">🌐 ${langLabel}</span>
+            ${embedUrl ? `<button type="button" class="btn-slides-fs" id="btn-slides-fs">${fsOpenTxt}</button>` : ""}
+          </div>
+        </div>
+        ${embedUrl ? `
+          <div class="slides-frame-wrap" id="slides-frame-wrap">
+            <iframe
+              class="slides-iframe"
+              src="${embedUrl.replace(/"/g, "&quot;")}"
+              title="${isUk ? "Презентація уроку" : "Презентация урока"} ${num}${activeSlidesPart} (${langLabel})"
+              allowfullscreen="true"
+              mozallowfullscreen="true"
+              webkitallowfullscreen="true"
+              loading="lazy">
+            </iframe>
+          </div>
+        ` : `
+          <div class="slides-empty-card">
+            <div class="slides-empty-icon">📽️</div>
+            <h3 class="slides-empty-title">${isUk ? "Презентація готується" : "Презентация готовится"}</h3>
+            <p class="slides-empty-sub">${
+              isUk
+                ? `Посилання Google Slides для цього уроку (${partLabel}, ${langLabel}) ще не додане. Встав embed-посилання у файл <code>slides-config.js</code>.`
+                : `Ссылка Google Slides для этого урока (${partLabel}, ${langLabel}) ещё не добавлена. Вставь embed-ссылку в файл <code>slides-config.js</code>.`
+            }</p>
+            <div class="slides-empty-meta">${lesLabel ? lesLabel + " • " : ""}#lesson=${num}&amp;part=${activeSlidesPart}&amp;tab=slides</div>
+            <button type="button" class="btn btn-primary" id="btn-slides-go-tasks" style="margin-top:6px;">
+              ${isUk ? "Перейти до завдань уроку →" : "Перейти к заданиям урока →"}
+            </button>
+          </div>
+        `}
+      </div>
+    `;
+
+    mount.querySelectorAll(".slides-part-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeSlidesPart = btn.dataset.part === "B" ? "B" : "A";
+        renderOpenTask();
+      });
+    });
+
+    const goTasksBtn = mount.querySelector("#btn-slides-go-tasks");
+    if (goTasksBtn) {
+      goTasksBtn.addEventListener("click", () => {
+        activeSlidesMode = false;
+        activeStageIdx = 0;
+        renderOpenTask();
+      });
+    }
+
+    const fsBtn = mount.querySelector("#btn-slides-fs");
+    const frameWrap = mount.querySelector("#slides-frame-wrap");
+    if (fsBtn && frameWrap) {
+      fsBtn.addEventListener("click", () => {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) {
+          if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } else {
+          if (frameWrap.requestFullscreen) frameWrap.requestFullscreen().catch(() => {});
+          else if (frameWrap.webkitRequestFullscreen) frameWrap.webkitRequestFullscreen();
+          else if (toast) toast.textContent = isUk ? "Повноекранний режим не підтримується браузером" : "Полноэкранный режим не поддерживается браузером";
+        }
+      });
+      const updateFsLabel = () => {
+        const active = (document.fullscreenElement || document.webkitFullscreenElement) === frameWrap;
+        fsBtn.textContent = active ? fsExitTxt : fsOpenTxt;
+      };
+      frameWrap.addEventListener("fullscreenchange", updateFsLabel);
+      frameWrap.addEventListener("webkitfullscreenchange", updateFsLabel);
+    }
+
+    const nextBtn = document.getElementById("btn-next-stage");
+    if (nextBtn) {
+      nextBtn.textContent = isUk ? "Перейти до уроку →" : "Перейти к уроку →";
+      nextBtn.onclick = () => {
+        activeSlidesMode = false;
+        activeStageIdx = 0;
+        renderOpenTask();
+      };
+    }
+
+    syncHash(`lesson=${num}&part=${activeSlidesPart}&tab=slides`);
+    const copyTaskBtn = document.getElementById("btn-copy-task-link");
+    if (copyTaskBtn) {
+      copyTaskBtn.onclick = async () => {
+        try { await navigator.clipboard.writeText(window.location.href); } catch {}
+        if (toast) toast.textContent = isUk ? "🔗 Пряме посилання на презентацію скопійовано!" : "🔗 Прямая ссылка на презентацию скопирована!";
+      };
+    }
+    const turnInBox = document.getElementById("turnin-modal");
+    if (turnInBox) turnInBox.classList.add("hidden");
+    const turnInBtn = document.getElementById("task-turnin-png");
+    if (turnInBtn && window.ArduinoLabV8) {
+      turnInBtn.onclick = () => window.ArduinoLabV8.toggleTurnInCard({
+        taskTitle: lesLabel || t(openTask.title),
+        modTitle: `${modules[activeModuleIdx].number}. ${t(modules[activeModuleIdx].title)}`,
+        score: getTaskScore(openTask),
+        total: openTask.stages.length,
+        level: getTaskLevel(openTask),
+        lang
+      });
+    }
+    if (window.ArduinoLabV8) {
+      window.ArduinoLabV8.renderTeacherBar(openTask, openTask.stages[0], lang, t);
+    }
   }
 
   function renderRewardBanner() {
@@ -561,9 +793,9 @@
     wrap.innerHTML = "";
     openTask.stages.forEach((st, idx) => {
       const d = document.createElement("button");
-      d.className = "stage-dot" + (idx === activeStageIdx ? " active" : "") + (isStageSolved(openTask, idx) ? " solved" : "");
-      d.textContent = isStageSolved(openTask, idx) && idx !== activeStageIdx ? "✓" : (st.badge || (idx + 1));
-      d.addEventListener("click", () => { activeStageIdx = idx; renderOpenTask(); });
+      d.className = "stage-dot" + (!activeSlidesMode && idx === activeStageIdx ? " active" : "") + (isStageSolved(openTask, idx) ? " solved" : "");
+      d.textContent = isStageSolved(openTask, idx) && (activeSlidesMode || idx !== activeStageIdx) ? "✓" : (st.badge || (idx + 1));
+      d.addEventListener("click", () => { activeSlidesMode = false; activeStageIdx = idx; renderOpenTask(); });
       wrap.appendChild(d);
     });
     document.getElementById("task-score-chip").textContent = `${getTaskScore(openTask)}/${openTask.stages.length}`;
@@ -582,6 +814,14 @@
 
     const st = openTask.stages[activeStageIdx];
     renderLessonFlowStrip(st);
+    if (activeSlidesMode) {
+      const ctx = getLessonContextForTask(openTask);
+      const slidesPartTxt = activeSlidesPart === "B" ? (lang === "uk" ? "Частина Б" : "Часть Б") : (lang === "uk" ? "Частина А" : "Часть А");
+      document.getElementById("task-title").innerHTML =
+        `<span class="slides-head-badge">📽 ${lang === "uk" ? "Презентація" : "Презентация"} • ${slidesPartTxt}</span> <span>${ctx ? t(ctx.lesson.label) : t(openTask.title)}</span>`;
+      renderSlidesRoom(ctx, mount, toast);
+      return;
+    }
     const nextBtn = document.getElementById("btn-next-stage");
     const isLast = activeStageIdx >= openTask.stages.length - 1;
     nextBtn.textContent = isLast ? ui("finish_task") : ui("next_stage");
@@ -1371,18 +1611,34 @@
       return;
     }
     if (params.has("task")) {
+      const wantSlides = (params.get("tab") || "").toLowerCase() === "slides";
+      activeSlidesMode = wantSlides;
+      activeSlidesPart = ((params.get("part") || "A").toUpperCase() === "B") ? "B" : "A";
       openTaskById(params.get("task"), parseInt(params.get("stage") || "1", 10));
       return;
     }
     if (params.has("lesson")) {
-      // Дружелюбный Deep Link для презентаций: #lesson=1&part=A&tab=scheme (или theory / sim / test)
-      const modIdx = Math.max(0, Math.min(modules.length - 1, (parseInt(params.get("module") || "1", 10)) - 1));
+      // Дружелюбный Deep Link для презентаций: #lesson=1&part=A&tab=slides (или theory / scheme / sim / test)
       const lesNum = parseInt(params.get("lesson") || "1", 10);
       const part = (params.get("part") || "").toUpperCase();
       const tab = (params.get("tab") || "").toLowerCase();
-      const mod = modules[modIdx];
-      const les = mod.lessons[Math.max(0, Math.min(mod.lessons.length - 1, lesNum - 1))];
-      if (les) {
+      let ctx = null;
+      if (params.has("module")) {
+        const modIdx = Math.max(0, Math.min(modules.length - 1, (parseInt(params.get("module"), 10) || 1) - 1));
+        const mod = modules[modIdx];
+        const lIdx = Math.max(0, Math.min(mod.lessons.length - 1, lesNum - 1));
+        ctx = getFlatLessons().find(x => x.modIdx === modIdx && x.lesIdx === lIdx) || null;
+      } else {
+        const flat = getFlatLessons();
+        ctx = flat[Math.max(0, Math.min(flat.length - 1, lesNum - 1))] || null;
+      }
+      if (ctx && ctx.lesson) {
+        if (tab === "slides") {
+          openLessonSlides(ctx, part === "B" ? "B" : "A");
+          return;
+        }
+        activeSlidesMode = false;
+        const les = ctx.lesson;
         let targetTask = les.tasks[0];
         let targetStage = 1;
         if (tab === "theory") {
