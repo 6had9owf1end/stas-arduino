@@ -1,49 +1,120 @@
 // ============================================================
-//  ARDUINOLAB — КОНФИГ GOOGLE ПРЕЗЕНТАЦИЙ (ЛЕГКОВЕСНЫЙ EMBED)
-//  Никаких тяжёлых .pptx в репозитории — только ссылки embed!
+//  ARDUINOLAB — КОНФИГ ПРЕЗЕНТАЦИЙ С GOOGLE ДИСКА (ЛЕГКОВЕСНЫЙ EMBED)
+//  Никаких тяжёлых .pptx в репозитории — только ссылки /preview с Google Диска!
 //
-//  Как получить embed-ссылку в Google Презентациях:
-//    Файл → Поделиться → Опубликовать в интернете → Встроить
-//    или просто заменить /edit... в конце ссылки на /embed
 //  Формат:
-//    https://docs.google.com/presentation/d/ID/embed
+//    https://drive.google.com/file/d/FILE_ID/preview
+//  (Работает сразу для любых .pptx на Google Диске с доступом anyoneWithLink reader,
+//   без ручной конвертации в Google Презентации.)
 //
-//  Структура: глобальный номер урока (1..23) → часть A / B → язык ru / uk
-//  Пример Deep Link:
-//    #lesson=1&part=A&tab=slides
-//    #lang=uk&lesson=2&part=B&tab=slides
+//  Структура: глобальный номер урока LMS (1..23, без практикумов схем) → часть A / B → язык ru / uk
+//  Примеры Deep Link:
+//    #lesson=2&part=A&tab=slides
+//    #lang=uk&lesson=10&part=A&tab=slides
 // ============================================================
 
 window.SLIDES_CONFIG = {
-  // 1. М1 Урок 1 • Arduino Uno, 6W, интерфейсы и макетная плата
+  // 1. М1 Урок 1 • Arduino Uno, 6W, интерфейсы и макетная плата (-> курс Урок 1А/1Б Маяк)
   1: {
     A: {
-      ru: "", // Пример: "https://docs.google.com/presentation/d/ID/embed"
-      uk: ""  // Пример: "https://docs.google.com/presentation/d/ID/embed"
+      ru: "https://drive.google.com/file/d/1Am9cQAYKeB6mezlHieSVYvHQqQuwi2GF/preview",
+      uk: "https://drive.google.com/file/d/1Q9OdyjckvBk9ASwriU46SQBTVNTv_PpY/preview"
     },
     B: {
-      ru: "", // Пример: "https://docs.google.com/presentation/d/ID/embed"
-      uk: ""  // Пример: "https://docs.google.com/presentation/d/ID/embed"
+      ru: "https://drive.google.com/file/d/1O6PNrbwL-KsYjHXJFShT31KJuFDYMmI3/preview",
+      uk: "https://drive.google.com/file/d/1lW1BEN9TdfDl2jdb0gfDLk6UVA9OvpM-/preview"
     }
   },
-  // 2. М1 Урок 2 • Светодиод, резистор 220 Ω и Маяк городка
-  2: { A: { ru: "", uk: "" }, B: { ru: "", uk: "" } },
-  // 3. М1 Урок 3 • Светофор городка и цикл for (ПР №2)
-  3: { A: { ru: "", uk: "" }, B: { ru: "", uk: "" } },
-  // 4. М1 Урок 4 • Магия ШИМ (PWM): плавное «дыхание» фонаря
-  4: { A: { ru: "", uk: "" }, B: { ru: "", uk: "" } },
-  // 5. М1 Урок 5 • Пассивный зуммер, ноты и «Ода к радости» (ПР №3)
-  5: { A: { ru: "", uk: "" }, B: { ru: "", uk: "" } },
-  // 6. М2 Урок 1 • Кнопка, ввод/вывод и условие if / else (ПР №4)
-  6: { A: { ru: "", uk: "" }, B: { ru: "", uk: "" } },
-  // 7. М2 Урок 2 • Релейный модуль — электромагнитный выключатель (ПР №5)
+  // 2. М1 Урок 2 • Светодиод, резистор 220 Ω и Маяк городка (-> курс Урок 1А/1Б Маяк)
+  2: {
+    A: {
+      ru: "https://drive.google.com/file/d/1Am9cQAYKeB6mezlHieSVYvHQqQuwi2GF/preview",
+      uk: "https://drive.google.com/file/d/1Q9OdyjckvBk9ASwriU46SQBTVNTv_PpY/preview"
+    },
+    B: {
+      ru: "https://drive.google.com/file/d/1O6PNrbwL-KsYjHXJFShT31KJuFDYMmI3/preview",
+      uk: "https://drive.google.com/file/d/1lW1BEN9TdfDl2jdb0gfDLk6UVA9OvpM-/preview"
+    }
+  },
+  // 3. М1 Урок 3 • Светофор городка и цикл for (ПР №2) (-> курс Урок 2А/2Б Светофор)
+  3: {
+    A: {
+      ru: "https://drive.google.com/file/d/15dbcoJsf-WVllHkT3Md0HKs6zCy-5Xs2/preview",
+      uk: "https://drive.google.com/file/d/1tJ6_rm_gYKF03whJpdNoe-rHcbE5bGUV/preview"
+    },
+    B: {
+      ru: "https://drive.google.com/file/d/1XjmF8dQGPh5PfyQYokMikJPeJ4O5JWtg/preview",
+      uk: "https://drive.google.com/file/d/1_8GdR_mO9_BRArfosIDVXKEmAu7ecFsg/preview"
+    }
+  },
+  // 4. М1 Урок 4 • Магия ШИМ (PWM): плавное «дыхание» фонаря (-> курс Урок 5А/5Б Потенциометр/ШИМ)
+  4: {
+    A: {
+      ru: "https://drive.google.com/file/d/1NpFUBPt4Rp4ISh0Iasaqb0ZMMMOoAQSR/preview",
+      uk: "https://drive.google.com/file/d/1EcTAp2mFb0Iqaorh28Ah37ttXIu_ZAk2/preview"
+    },
+    B: {
+      ru: "https://drive.google.com/file/d/1xAjYMW-a5CKcJBq8UTfFoOgP4WuZAtX4/preview",
+      uk: "https://drive.google.com/file/d/1lJCwGxWlRVLfub0_3rGKFxT289nN7lLf/preview"
+    }
+  },
+  // 5. М1 Урок 5 • Пассивный зуммер, ноты и «Ода к радости» (ПР №3) (-> курс Урок 4А/4Б Пьезо)
+  5: {
+    A: {
+      ru: "https://drive.google.com/file/d/1yKDZZFxJ1EN0Z1tz88FmtyL3t52pZz3w/preview",
+      uk: "https://drive.google.com/file/d/15_BMSDCyDw7mBw5fFNPudt51MDy1-yOu/preview"
+    },
+    B: {
+      ru: "https://drive.google.com/file/d/1KTgsElm6EMUcuYMR8wkWqlmz11kebjR4/preview",
+      uk: "https://drive.google.com/file/d/1Gi_DnQDdjFmBAB0mMPlbys4YOikRtFgM/preview"
+    }
+  },
+  // 6. М2 Урок 1 • Кнопка, ввод/вывод и условие if / else (ПР №4) (-> курс Урок 3А/3Б Кнопка)
+  6: {
+    A: {
+      ru: "https://drive.google.com/file/d/1wwYdm4ZOcNRa7USM9IeQpJ-X2c5oqZIW/preview",
+      uk: "https://drive.google.com/file/d/1kXudg39jgFjUtXNhkR8OOLGmLdW2TfAT/preview"
+    },
+    B: {
+      ru: "https://drive.google.com/file/d/1ZJJWLFWcOlf4h47D34LxqsB4MAWRRVcO/preview",
+      uk: "https://drive.google.com/file/d/1ZMExjr_rTE6VHWD8vUSuyxPF5to8rHsF/preview"
+    }
+  },
+  // 7. М2 Урок 2 • Релейный модуль — электромагнитный выключатель (ПР №5) — презентация готовится
   7: { A: { ru: "", uk: "" }, B: { ru: "", uk: "" } },
-  // 8. М2 Урок 3 • Фоторезистор и Монитор порта Serial 9600 (ПР №6)
-  8: { A: { ru: "", uk: "" }, B: { ru: "", uk: "" } },
-  // 9. М2 Урок 4 • Потенциометр (map) и ночник-радуга HW-479
-  9: { A: { ru: "", uk: "" }, B: { ru: "", uk: "" } },
-  // 10. М3 Урок 1 • Сервопривод SG90: импульсы 500–2500 мкс и ворота (ПР №7)
-  10: { A: { ru: "", uk: "" }, B: { ru: "", uk: "" } },
+  // 8. М2 Урок 3 • Фоторезистор и Монитор порта Serial 9600 (ПР №6) (-> курс Урок 6А/6Б Фоторезистор+RGB)
+  8: {
+    A: {
+      ru: "https://drive.google.com/file/d/1rXWjPjLvBPAoGeyTSTYECJmzUtXGE3pq/preview",
+      uk: "https://drive.google.com/file/d/1eRoXkFIJmpKZOWVya7TM_O8_JKdRToVL/preview"
+    },
+    B: {
+      ru: "https://drive.google.com/file/d/1M0G0kRTdIMhLW328_HgKJ2cJ8BsiSdLn/preview",
+      uk: "https://drive.google.com/file/d/1xwJQxoM9xWt_9IQBGBC2MN_pixMmPjLt/preview"
+    }
+  },
+  // 9. М2 Урок 4 • Потенциометр (map) и ночник-радуга HW-479 (-> курс Урок 5А/5Б Потенциометр/ШИМ)
+  9: {
+    A: {
+      ru: "https://drive.google.com/file/d/1NpFUBPt4Rp4ISh0Iasaqb0ZMMMOoAQSR/preview",
+      uk: "https://drive.google.com/file/d/1EcTAp2mFb0Iqaorh28Ah37ttXIu_ZAk2/preview"
+    },
+    B: {
+      ru: "https://drive.google.com/file/d/1xAjYMW-a5CKcJBq8UTfFoOgP4WuZAtX4/preview",
+      uk: "https://drive.google.com/file/d/1lJCwGxWlRVLfub0_3rGKFxT289nN7lLf/preview"
+    }
+  },
+  // 10. М3 Урок 1 • Сервопривод SG90: импульсы 500–2500 мкс и ворота (ПР №7) (-> курс Урок 7А/7Б Шлагбаум SG90)
+  10: {
+    A: {
+      ru: "https://drive.google.com/file/d/1NUupdKnoyDnkkgP5aZiIUvdVZpB4a0dR/preview",
+      uk: "https://drive.google.com/file/d/1waOtyyeqRWIe__yL9yMhMoPeha88GZcQ/preview"
+    },
+    B: {
+      ru: "https://drive.google.com/file/d/1ot-YVLJVeXT_NEdnN4y0EoRziQPzvbHE/preview",
+      uk: "https://drive.google.com/file/d/1l0ENt0hnlovHSxwaKXAwcc1K8GljS_rl/preview"
+    }
+  },
   // 11. М3 Урок 2 • Вентилятор и реверс мотора (INA / INB • ПР №8)
   11: { A: { ru: "", uk: "" }, B: { ru: "", uk: "" } },
   // 12. М3 Урок 3 • Датчик движения PIR — авто-свет и обдув (ПР №10)

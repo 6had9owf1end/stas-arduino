@@ -99,6 +99,8 @@
     let num = 1;
     modules.forEach((mod, modIdx) => {
       (mod.lessons || []).forEach((lesson, lesIdx) => {
+        const ruLbl = (lesson.label && typeof lesson.label === "object") ? (lesson.label.ru || "") : String(lesson.label || "");
+        if (/^ПРАКТИКУМ СХЕМ/i.test(ruLbl.trim())) return;
         out.push({ modIdx, lesIdx, globalNum: num++, mod, lesson });
       });
     });

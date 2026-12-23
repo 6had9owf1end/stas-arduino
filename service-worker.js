@@ -1,7 +1,7 @@
 // ============================================================
 //  ARDUINOLAB PWA SERVICE WORKER (OFFLINE / BLACKOUT READY)
 // ============================================================
-const CACHE_NAME = "arduinolab-offline-v85";
+const CACHE_NAME = "arduinolab-offline-v87";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
